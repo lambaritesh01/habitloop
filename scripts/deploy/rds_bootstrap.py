@@ -45,14 +45,17 @@ def to_iam_variant(sql: str) -> str:
         if m:
             granted.append(m.group(1))
             out.append(f"GRANT rds_iam TO {m.group(1)};")
+            if m.group(1) == "migrator":
+                # The master user must be allowed to create schemas owned by `migrator` and to alter its default
+                # privileges. The role exists only after the creation block above, so the grant comes here.
+                out.append("GRANT migrator TO CURRENT_USER;")
             continue
         out.append(line)
     if sorted(granted) != sorted(APP_ROLES):
         raise ValueError(f"unexpected role set in bootstrap.sql: {sorted(granted)}")
     if ":'" in "\n".join(out):
         raise ValueError("a psql variable is still referenced after the transformation")
-    # The master user must be allowed to create objects owned by `migrator` and to alter its default privileges.
-    return "GRANT migrator TO CURRENT_USER;\n" + "\n".join(out) + "\n"
+    return "\n".join(out) + "\n"
 
 
 def main() -> int:  # pragma: no cover - needs a real RDS instance

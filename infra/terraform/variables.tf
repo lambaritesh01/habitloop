@@ -92,3 +92,31 @@ variable "tags" {
   type    = map(string)
   default = {}
 }
+
+variable "frontend_mode" {
+  description = "direct = AWS-managed regional HTTPS endpoint of the Web Function (fallback, no CDN); cloudfront = original architecture (needs the account to be verified for CloudFront)."
+  type        = string
+  default     = "direct"
+  validation {
+    condition     = contains(["direct", "cloudfront"], var.frontend_mode)
+    error_message = "frontend_mode must be direct or cloudfront."
+  }
+}
+
+variable "deploy_workloads" {
+  description = "Stage gate: false creates the network, data, messaging, build and load-balancer layers only; true adds the ECS services and the frontend."
+  type        = bool
+  default     = false
+}
+
+variable "web_rate_limit" {
+  description = "Requests per second ceiling of the public Web Function endpoint (direct mode)."
+  type        = number
+  default     = 50
+}
+
+variable "web_max_environments" {
+  description = "Cap on concurrent Web Function execution environments (direct mode)."
+  type        = number
+  default     = 4
+}

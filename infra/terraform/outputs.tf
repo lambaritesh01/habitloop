@@ -1,6 +1,8 @@
-output "cloudfront_domain" {
-  description = "The public HTTPS entry point of the application (default CloudFront certificate)."
-  value       = aws_cloudfront_distribution.main.domain_name
+output "app_url" {
+  description = "The public HTTPS URL of the application (direct mode: the AWS-managed Web Function endpoint; cloudfront mode: the distribution)."
+  value = var.deploy_workloads ? (
+    var.frontend_mode == "cloudfront" ? "https://${aws_cloudfront_distribution.main[0].domain_name}" : "https://${aws_lambdaweb_function_endpoint.ssr[0].domain_name}"
+  ) : "not deployed yet (deploy_workloads = false)"
 }
 
 output "alb_dns_name" {

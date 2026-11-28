@@ -180,7 +180,7 @@ resource "aws_ecs_task_definition" "workload" {
 }
 
 resource "aws_ecs_service" "workload" {
-  for_each        = local.workloads
+  for_each        = var.deploy_workloads ? local.workloads : {}
   name            = each.key
   cluster         = aws_ecs_cluster.main.id
   task_definition = aws_ecs_task_definition.workload[each.key].arn
@@ -231,7 +231,7 @@ resource "aws_ecs_service" "workload" {
 
 # ---- autoscaling (the demo drives load with a script; doc 07 section 4) -----------------------------------------------
 resource "aws_appautoscaling_target" "svc" {
-  for_each           = local.services
+  for_each           = var.deploy_workloads ? local.services : {}
   service_namespace  = "ecs"
   scalable_dimension = "ecs:service:DesiredCount"
   resource_id        = "service/${aws_ecs_cluster.main.name}/${aws_ecs_service.workload[each.key].name}"
@@ -240,7 +240,7 @@ resource "aws_appautoscaling_target" "svc" {
 }
 
 resource "aws_appautoscaling_policy" "cpu" {
-  for_each           = local.services
+  for_each           = var.deploy_workloads ? local.services : {}
   name               = "${var.name}-${each.key}-cpu"
   policy_type        = "TargetTrackingScaling"
   service_namespace  = aws_appautoscaling_target.svc[each.key].service_namespace
@@ -256,7 +256,7 @@ resource "aws_appautoscaling_policy" "cpu" {
 }
 
 resource "aws_appautoscaling_policy" "requests" {
-  for_each           = { for k, v in local.services : k => v if k != "analytics" && k != "recommendation" }
+  for_each           = { for k, v in local.services : k => v if var.deploy_workloads && k != "analytics" && k != "recommendation" }
   name               = "${var.name}-${each.key}-requests"
   policy_type        = "TargetTrackingScaling"
   service_namespace  = aws_appautoscaling_target.svc[each.key].service_namespace

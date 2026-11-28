@@ -32,7 +32,9 @@ def test_no_psql_meta_commands_or_variables_remain_and_everything_else_is_kept()
     assert ":'" not in out
     assert "REVOKE ALL ON SCHEMA public FROM PUBLIC;" in out
     assert "CREATE SCHEMA IF NOT EXISTS" in out
-    assert out.startswith("GRANT migrator TO CURRENT_USER;")
+    # the grant must come AFTER the roles are created (a real RDS run failed when it came first)
+    assert out.index("CREATE ROLE") < out.index("GRANT migrator TO CURRENT_USER;")
+    assert out.index("GRANT migrator TO CURRENT_USER;") < out.index("CREATE SCHEMA IF NOT EXISTS")
 
 
 def test_an_unexpected_role_set_is_refused() -> None:

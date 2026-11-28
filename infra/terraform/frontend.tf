@@ -1,18 +1,26 @@
-# Frontend: S3 (static assets) + CloudFront + the SvelteKit server on a Lambda WEB FUNCTION (doc 06, ADR-003, ADR-036).
+# Frontend: the SvelteKit server on a Lambda WEB FUNCTION (doc 06, ADR-036, ADR-037) in one of two reversible modes.
 #
-# Gate-G0 decision D3 (revised): AWS now documents Lambda Web Functions (Node.js 24, arm64, zip only, own HTTPS endpoint)
-# and CloudFront origin access control for them with the always-amz-auth signing behaviour, under which CloudFront signs
-# POST/PUT/PATCH origin requests with an UNSIGNED PAYLOAD, so browser form posts need no body hash. The endpoint uses
-# IamAuth and only this distribution may invoke it (resource policy): the origin is not publicly callable, so the earlier
-# design (public Function URL plus a shared secret header, kept in git history at commit a264957 as the fallback) is no
-# longer needed. Remaining safeguards:
-#   * a CloudFront Function copies the viewer Host to x-forwarded-host (the origin request policy excludes the viewer Host,
-#     which the endpoint requires; x-forwarded-proto is not allowed in an origin request policy, so CloudFront-Forwarded-Proto
-#     is used) and SvelteKit reads HOST_HEADER/PROTOCOL_HEADER, so the CSRF origin check compares the
-#     browser's Origin with the CloudFront domain without a hard-coded ORIGIN (which would create a dependency cycle);
-#   * dynamic responses are never cached (managed CachingDisabled policy; the hooks send Cache-Control: no-store).
-# Verified: the documentation statements and the Terraform provider schema. NOT verified: Free-plan eligibility, pricing
-# (the per-unit rates were not retrieved verbatim), a real form POST round trip (smoke test S1 in docs/AWS_DEPLOYMENT.md).
+#   frontend_mode = "cloudfront" (original, mandatory-by-assignment architecture)
+#       CloudFront origin access control (signing behaviour always-amz-auth, unsigned payload for POST) in front of an IamAuth
+#       endpoint that only this distribution may invoke; /_app/immutable/* from S3; CloudFront Function forwards the viewer host.
+#       BLOCKED on the personal account until AWS Support verifies it for CloudFront (smoke test S1, 403 on CreateDistribution).
+#
+#   frontend_mode = "direct" (urgent fallback, ADR-037)
+#       The AWS-managed regional HTTPS endpoint of the Web Function (`*.lambda-web.<region>.on.aws`, TLS by AWS) is the public
+#       URL, with auth type ApplicationManaged: Lambda does not authenticate requests, the SvelteKit application does
+#       (HttpOnly session cookie, CSRF origin check, hooks-enforced authorization). The browser's Origin equals the endpoint
+#       origin, so SvelteKit needs no ORIGIN or forwarded-host settings. Static assets are served by the same server from the
+#       package (adapter-node); the S3 bucket stays private and holds nothing publicly readable. There is NO CDN and NO WAF
+#       (the endpoint does not support WAF association): protection is the application plus endpoint throttling
+#       (`rate_limit`) and a cap on execution environments (`max_environments`). A regional endpoint is NOT equivalent to a CDN.
+#
+# Both modes need the code bucket to be versioned with a Lambda read policy (messaging.tf), found by smoke test S1.
+
+locals {
+  cloudfront = var.frontend_mode == "cloudfront"
+  web_count  = var.deploy_workloads ? 1 : 0
+  cf_count   = local.cloudfront && var.deploy_workloads ? 1 : 0
+}
 
 resource "aws_s3_bucket" "frontend" {
   bucket_prefix = "${var.name}-frontend-"
@@ -28,6 +36,7 @@ resource "aws_s3_bucket_public_access_block" "frontend" {
 }
 
 resource "aws_cloudfront_origin_access_control" "s3" {
+  count                             = local.cf_count
   name                              = "${var.name}-s3"
   origin_access_control_origin_type = "s3"
   signing_behavior                  = "always"
@@ -35,6 +44,7 @@ resource "aws_cloudfront_origin_access_control" "s3" {
 }
 
 resource "aws_cloudfront_origin_access_control" "web" {
+  count                             = local.cf_count
   name                              = "${var.name}-web-function"
   origin_access_control_origin_type = "lambda"
   signing_behavior                  = "always-amz-auth"
@@ -43,11 +53,13 @@ resource "aws_cloudfront_origin_access_control" "web" {
 
 # ---- the SvelteKit server --------------------------------------------------------------------------------------------
 resource "aws_lambdaweb_function" "ssr" {
+  count         = local.web_count
   function_name = "${var.name}-frontend"
 }
 
 resource "aws_lambdaweb_function_revision" "ssr" {
-  function_name = aws_lambdaweb_function.ssr.function_name
+  count         = local.web_count
+  function_name = aws_lambdaweb_function.ssr[0].function_name
   description   = "SvelteKit adapter-node server (package ${var.frontend_package_key})"
   depends_on    = [aws_s3_bucket_policy.artifacts, aws_s3_bucket_versioning.artifacts]
 
@@ -67,37 +79,55 @@ resource "aws_lambdaweb_function_revision" "ssr" {
     execution_role_arn = aws_iam_role.lambda_frontend.arn
     timeout_seconds    = 30
     # AWS_LAMBDA_HTTP_ENDPOINT, AWS_REGION and credentials are provided by Lambda and cannot be set here.
-    environment_variables = {
-      HOST_HEADER                   = "x-forwarded-host"
-      PROTOCOL_HEADER               = "cloudfront-forwarded-proto"
-      HL_BACKEND_CA_PEM             = tls_self_signed_cert.ca.cert_pem
-      HL_SERVICE_URL_USER           = local.alb_base
-      HL_SERVICE_URL_ACTIVITY       = local.alb_base
-      HL_SERVICE_URL_CHALLENGE      = local.alb_base
-      HL_SERVICE_URL_INTEGRATION    = local.alb_base
-      HL_SERVICE_URL_ANALYTICS      = local.alb_base
-      HL_SERVICE_URL_RECOMMENDATION = local.alb_base
-    }
+    environment_variables = merge(
+      {
+        HL_BACKEND_CA_PEM             = tls_self_signed_cert.ca.cert_pem
+        HL_SERVICE_URL_USER           = local.alb_base
+        HL_SERVICE_URL_ACTIVITY       = local.alb_base
+        HL_SERVICE_URL_CHALLENGE      = local.alb_base
+        HL_SERVICE_URL_INTEGRATION    = local.alb_base
+        HL_SERVICE_URL_ANALYTICS      = local.alb_base
+        HL_SERVICE_URL_RECOMMENDATION = local.alb_base
+      },
+      # behind CloudFront the origin is the viewer's host, forwarded by a CloudFront Function
+      local.cloudfront ? { HOST_HEADER = "x-forwarded-host", PROTOCOL_HEADER = "cloudfront-forwarded-proto" } : {}
+    )
   }
 }
 
 resource "aws_lambdaweb_function_endpoint" "ssr" {
-  function_name = aws_lambdaweb_function.ssr.function_name
+  count         = local.web_count
+  function_name = aws_lambdaweb_function.ssr[0].function_name
   endpoint_name = "main"
   endpoint_type = "HomeRegion"
-  auth_type     = "IamAuth"
+  auth_type     = local.cloudfront ? "IamAuth" : "ApplicationManaged"
 
   revision_weight {
-    revision_id = aws_lambdaweb_function_revision.ssr.revision_id
+    revision_id = aws_lambdaweb_function_revision.ssr[0].revision_id
     weight      = 100
+  }
+
+  # Abuse protection of the public endpoint (direct mode): a request-rate ceiling and a cap on execution environments.
+  dynamic "throttle_config" {
+    for_each = local.cloudfront ? [] : [1]
+    content {
+      rate_limit = var.web_rate_limit
+    }
+  }
+  dynamic "scaling_config" {
+    for_each = local.cloudfront ? [] : [1]
+    content {
+      max_environments = var.web_max_environments
+    }
   }
 }
 
-# Only this CloudFront distribution may invoke the endpoint.
+# CloudFront mode: only this distribution may invoke the endpoint.
 data "aws_iam_policy_document" "web_endpoint" {
+  count = local.cf_count
   statement {
     actions   = ["lambda:InvokeWebFunctionEndpoint"]
-    resources = [aws_lambdaweb_function_endpoint.ssr.arn]
+    resources = [aws_lambdaweb_function_endpoint.ssr[0].arn]
     principals {
       type        = "Service"
       identifiers = ["cloudfront.amazonaws.com"]
@@ -105,18 +135,20 @@ data "aws_iam_policy_document" "web_endpoint" {
     condition {
       test     = "StringEquals"
       variable = "AWS:SourceArn"
-      values   = [aws_cloudfront_distribution.main.arn]
+      values   = [aws_cloudfront_distribution.main[0].arn]
     }
   }
 }
 
 resource "aws_lambdaweb_resource_policy" "ssr" {
-  resource_arn = aws_lambdaweb_function_endpoint.ssr.arn
-  policy       = data.aws_iam_policy_document.web_endpoint.json
+  count        = local.cf_count
+  resource_arn = aws_lambdaweb_function_endpoint.ssr[0].arn
+  policy       = data.aws_iam_policy_document.web_endpoint[0].json
 }
 
-# ---- CloudFront --------------------------------------------------------------------------------------------------------
+# ---- CloudFront mode only --------------------------------------------------------------------------------------------
 resource "aws_cloudfront_function" "forwarded_host" {
+  count   = local.cf_count
   name    = "${var.name}-forwarded-host"
   runtime = "cloudfront-js-2.0"
   publish = true
@@ -129,12 +161,21 @@ resource "aws_cloudfront_function" "forwarded_host" {
   JS
 }
 
-data "aws_cloudfront_cache_policy" "disabled" { name = "Managed-CachingDisabled" }
-data "aws_cloudfront_cache_policy" "optimized" { name = "Managed-CachingOptimized" }
+data "aws_cloudfront_cache_policy" "disabled" {
+  count = local.cf_count
+  name  = "Managed-CachingDisabled"
+}
+
+data "aws_cloudfront_cache_policy" "optimized" {
+  count = local.cf_count
+  name  = "Managed-CachingOptimized"
+}
 
 # The viewer Host header is deliberately NOT forwarded (the Web Function endpoint answers 404 for the distribution's name).
+# x-forwarded-proto is not allowed in an origin request policy; CloudFront-Forwarded-Proto is (smoke test S1).
 resource "aws_cloudfront_origin_request_policy" "ssr" {
-  name = "${var.name}-ssr"
+  count = local.cf_count
+  name  = "${var.name}-ssr"
   cookies_config { cookie_behavior = "all" }
   query_strings_config { query_string_behavior = "all" }
   headers_config {
@@ -144,6 +185,7 @@ resource "aws_cloudfront_origin_request_policy" "ssr" {
 }
 
 resource "aws_cloudfront_distribution" "main" {
+  count           = local.cf_count
   enabled         = true
   is_ipv6_enabled = true
   http_version    = "http2and3"
@@ -153,13 +195,13 @@ resource "aws_cloudfront_distribution" "main" {
   origin {
     origin_id                = "s3-static"
     domain_name              = aws_s3_bucket.frontend.bucket_regional_domain_name
-    origin_access_control_id = aws_cloudfront_origin_access_control.s3.id
+    origin_access_control_id = aws_cloudfront_origin_access_control.s3[0].id
   }
 
   origin {
     origin_id                = "web-function"
-    domain_name              = aws_lambdaweb_function_endpoint.ssr.domain_name
-    origin_access_control_id = aws_cloudfront_origin_access_control.web.id
+    domain_name              = aws_lambdaweb_function_endpoint.ssr[0].domain_name
+    origin_access_control_id = aws_cloudfront_origin_access_control.web[0].id
     custom_origin_config {
       http_port              = 80
       https_port             = 443
@@ -175,7 +217,7 @@ resource "aws_cloudfront_distribution" "main" {
     viewer_protocol_policy = "redirect-to-https"
     allowed_methods        = ["GET", "HEAD"]
     cached_methods         = ["GET", "HEAD"]
-    cache_policy_id        = data.aws_cloudfront_cache_policy.optimized.id
+    cache_policy_id        = data.aws_cloudfront_cache_policy.optimized[0].id
     compress               = true
   }
 
@@ -185,13 +227,13 @@ resource "aws_cloudfront_distribution" "main" {
     viewer_protocol_policy   = "redirect-to-https"
     allowed_methods          = ["GET", "HEAD", "OPTIONS", "PUT", "POST", "PATCH", "DELETE"]
     cached_methods           = ["GET", "HEAD"]
-    cache_policy_id          = data.aws_cloudfront_cache_policy.disabled.id
-    origin_request_policy_id = aws_cloudfront_origin_request_policy.ssr.id
+    cache_policy_id          = data.aws_cloudfront_cache_policy.disabled[0].id
+    origin_request_policy_id = aws_cloudfront_origin_request_policy.ssr[0].id
     compress                 = true
 
     function_association {
       event_type   = "viewer-request"
-      function_arn = aws_cloudfront_function.forwarded_host.arn
+      function_arn = aws_cloudfront_function.forwarded_host[0].arn
     }
   }
 
@@ -203,6 +245,7 @@ resource "aws_cloudfront_distribution" "main" {
 }
 
 data "aws_iam_policy_document" "frontend_bucket" {
+  count = local.cf_count
   statement {
     actions   = ["s3:GetObject"]
     resources = ["${aws_s3_bucket.frontend.arn}/*"]
@@ -213,12 +256,13 @@ data "aws_iam_policy_document" "frontend_bucket" {
     condition {
       test     = "StringEquals"
       variable = "AWS:SourceArn"
-      values   = [aws_cloudfront_distribution.main.arn]
+      values   = [aws_cloudfront_distribution.main[0].arn]
     }
   }
 }
 
 resource "aws_s3_bucket_policy" "frontend" {
+  count  = local.cf_count
   bucket = aws_s3_bucket.frontend.id
-  policy = data.aws_iam_policy_document.frontend_bucket.json
+  policy = data.aws_iam_policy_document.frontend_bucket[0].json
 }
