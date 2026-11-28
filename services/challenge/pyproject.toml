@@ -1,0 +1,21 @@
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[project]
+name = "habitloop-challenge"
+version = "0.1.0"
+description = "HabitLoop Challenge Service"
+requires-python = ">=3.13"
+dependencies = [
+    "habitloop-common",
+    "uvicorn",
+    "httpx",
+    "tzdata",
+]
+
+[tool.uv.sources]
+habitloop-common = { workspace = true }
+
+[tool.hatch.build.targets.wheel]
+packages = ["hl_challenge"]
