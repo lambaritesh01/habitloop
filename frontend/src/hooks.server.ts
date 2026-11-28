@@ -1,5 +1,6 @@
 import { json, type Handle } from '@sveltejs/kit';
 import { loginUrl } from '$lib/server/guard';
+import { originVerified } from '$lib/server/origin';
 import {
 	SESSION_COOKIE,
 	clearSessionCookie,
@@ -18,6 +19,10 @@ import {
  *    (Prerendered public pages are static files that bypass this hook: see docs/FRONTEND.md.)
  */
 export const handle: Handle = async ({ event, resolve }) => {
+	// Cloud only: refuse requests that bypassed CloudFront (no-op unless HL_ORIGIN_VERIFY is configured).
+	if (!originVerified(process.env.HL_ORIGIN_VERIFY, event.request.headers.get('x-origin-verify'))) {
+		return new Response('Forbidden', { status: 403, headers: { 'Cache-Control': 'no-store' } });
+	}
 	event.locals.correlationId = `fe-${crypto.randomUUID().slice(0, 12)}`;
 	const forwardedProto = event.request.headers.get('x-forwarded-proto');
 
