@@ -7,6 +7,8 @@ from typing import Any
 
 from sqlalchemy import create_engine, text
 
+from .db_iam import attach_iam_auth, iam_auth_enabled
+
 
 def run_alembic_env(context: Any, schema: str) -> None:
     """Call from each service's ``alembic/env.py``.
@@ -20,6 +22,14 @@ def run_alembic_env(context: Any, schema: str) -> None:
     if not url:
         raise RuntimeError("HL_MIGRATOR_DB_URL is not set (run scripts/dev/migrate.ps1).")
     engine = create_engine(url, connect_args={"connect_timeout": 5})
+    if (
+        iam_auth_enabled()
+    ):  # cloud mode only: the migrator role signs an RDS IAM token instead of using a password
+        attach_iam_auth(
+            engine,
+            region=os.environ.get("AWS_REGION")
+            or os.environ.get("AWS_DEFAULT_REGION", "us-east-1"),
+        )
     with engine.connect() as connection:
         connection.execute(text(f'SET search_path TO "{schema}"'))
         context.configure(

@@ -196,7 +196,7 @@ def test_the_factory_builds_only_for_a_loopback_emulator_or_an_injected_client()
         EventBridgeTransport(client(), "", "integration")
 
 
-def test_the_startup_guard_still_refuses_aws_mode() -> None:
+def test_the_startup_guard_refuses_aws_mode_without_the_explicit_runtime_flag() -> None:
     from habitloop_common.guard import enforce_local_aws_guard
 
     with pytest.raises(LocalSafetyError, match="not enabled"):

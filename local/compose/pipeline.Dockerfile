@@ -8,6 +8,8 @@ WORKDIR /app
 COPY pyproject.toml uv.lock ./
 COPY libs libs
 COPY services services
+COPY scripts/deploy scripts/deploy
+COPY infra/db infra/db
 RUN uv sync --frozen --no-dev --all-packages
 
 FROM python:3.14-slim

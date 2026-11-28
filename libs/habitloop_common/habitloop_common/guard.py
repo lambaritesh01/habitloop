@@ -28,6 +28,31 @@ def _host(url: str) -> str:
     return (urlparse(url).hostname or "").lower()
 
 
+def _check_cloud_mode(env: Mapping[str, str]) -> None:
+    """Cloud mode is a deliberate, explicit opt-in and must look like a real deployment.
+
+    It needs ``HL_ALLOW_AWS_RUNTIME=1`` (set only in the deployed task definitions, never in local
+    files), and it must NOT carry the local dummy credentials or any emulator endpoint, so a
+    half-local configuration cannot run in the cloud.
+    """
+    if env.get("HL_ALLOW_AWS_RUNTIME") != "1":
+        raise LocalSafetyError(
+            "HL_ENV=aws is not enabled: it needs HL_ALLOW_AWS_RUNTIME=1 "
+            "(set only by an approved deployment)"
+        )
+    problems: list[str] = []
+    if env.get("AWS_ACCESS_KEY_ID") == "local":
+        problems.append("the local dummy AWS credentials are present")
+    for name in ("HL_DYNAMODB_ENDPOINT", "HL_SQS_ENDPOINT"):
+        if env.get(name):
+            problems.append(f"{name} (an emulator endpoint) is set")
+    for name, value in env.items():
+        if name.startswith("AWS_ENDPOINT_URL") and value:
+            problems.append(f"{name} is set")
+    if problems:
+        raise LocalSafetyError("Refusing to start in cloud mode: " + "; ".join(problems))
+
+
 def enforce_local_aws_guard(env: Mapping[str, str] | None = None) -> None:
     """Raise :class:`LocalSafetyError` unless the environment is safe for local execution.
 
@@ -42,7 +67,8 @@ def enforce_local_aws_guard(env: Mapping[str, str] | None = None) -> None:
     if mode not in ALLOWED_ENVS:
         raise LocalSafetyError(f"HL_ENV={mode!r} is not one of {sorted(ALLOWED_ENVS)}")
     if mode == "aws":
-        raise LocalSafetyError("HL_ENV=aws is not enabled in this phase (no AWS use is authorized)")
+        _check_cloud_mode(env)
+        return
 
     problems: list[str] = [f"{v} is set" for v in _FORBIDDEN_VARS if env.get(v)]
     key = env.get("AWS_ACCESS_KEY_ID")
