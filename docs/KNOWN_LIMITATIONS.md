@@ -89,3 +89,8 @@
 * The injected-clock seeder (`scripts/dev/seed_history.py`) runs on Linux (role passwords from `HL_PW_*`, host from `HL_PG_HOST`); with Compose the scheduler container must be stopped around it (the Playwright helper does this when `HL_COMPOSE_FILE` is set).
 * The repository has no licence file yet (decision needed before any public release). `psycopg` is LGPL-3.0 (dynamic use), `certifi` MPL-2.0.
 * Cohort privacy rules are final (tenant-only, minimum three distinct users, insufficient-data below it, no filters, private habits owner-only); the collusion caveat with a minimum of three remains accepted and documented.
+
+## Phase 6C (hosted runner results)
+* The Compose stack was built and started on a GitHub-hosted Linux runner and 16 of 19 Playwright tests passed in the final run (three failed for test-side reasons and were fixed afterwards without a re-run). The live wearable-triggered dashboard refresh, the browser recommendation flow and challenge completion in the browser have **not** been verified; their server side is covered by the HTTP suites.
+* Text typed into a server-rendered form before hydration finishes can be cleared (observed on the register form). The root layout sets `html[data-hydrated]` and the browser tests wait for it; the underlying behaviour is not fixed.
+* Automated accessibility (axe-core, WCAG 2.x A/AA): one serious issue (chart bar names on `/analytics`) is not confirmed fixed. This is not a manual accessibility audit.
