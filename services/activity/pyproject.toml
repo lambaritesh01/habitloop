@@ -1,0 +1,20 @@
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[project]
+name = "habitloop-activity"
+version = "0.1.0"
+description = "HabitLoop Activity Service"
+requires-python = ">=3.13"
+dependencies = [
+    "habitloop-common",
+    "uvicorn",
+    "tzdata",
+]
+
+[tool.uv.sources]
+habitloop-common = { workspace = true }
+
+[tool.hatch.build.targets.wheel]
+packages = ["hl_activity"]
