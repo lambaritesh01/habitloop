@@ -78,11 +78,9 @@ test('challenge invitation acceptance is a plain form post (administrator invite
 
 	// Administrator creates a one-time tenant invitation; the member registers through it.
 	await admin.goto('/profile');
-	await admin
-		.getByRole('button', { name: /invite/i })
-		.first()
-		.click();
-	const token = (await admin.locator('code').first().textContent())?.trim() ?? '';
+	await admin.getByRole('button', { name: 'Create invitation' }).click();
+	const token =
+		(await admin.getByTestId('invite-secret').locator('code').nth(1).textContent())?.trim() ?? '';
 	expect(token.length).toBeGreaterThanOrEqual(20);
 	await member.goto('/register');
 	await member.getByLabel('I have an invitation').check();

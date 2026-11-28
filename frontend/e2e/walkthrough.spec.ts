@@ -60,7 +60,7 @@ test('registration -> dashboard -> activities -> challenge -> wearable -> analyt
 	// 6/7 Challenge FIRST (days completed before joining do not count): target 1 day, joined with the habit
 	await gotoReady(page, '/challenges/new');
 	const today = new Date().toISOString().slice(0, 10);
-	await page.getByLabel('Name').fill('Stretch week');
+	await page.getByLabel('Name', { exact: true }).fill('Stretch week');
 	await page.getByLabel('Starts on').fill(today);
 	await page.getByLabel('Ends on').fill(today);
 	await page.getByLabel('Goal (completed days)').fill('1');

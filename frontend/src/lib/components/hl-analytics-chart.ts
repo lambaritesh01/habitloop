@@ -244,8 +244,8 @@ export class HlAnalyticsChart extends LitElement {
 							>
 								<rect class="bar-rect" x=${x} y=${top} width=${bw} height=${h} rx="3"></rect>
 								<rect class="focus-ring" x=${x - 2} y=${top - 2} width=${bw + 4} height=${h + 4} rx="4"></rect>
-								<text class="val" x=${cx} y=${top - 3} text-anchor="middle" aria-hidden="true">${Math.round(p.value)}</text>
 								<text x=${cx} y=${H - 6} text-anchor="middle" aria-hidden="true">${p.label.slice(-3)}</text>
+								<text class="val" x=${cx} y=${top - 3} text-anchor="middle" aria-hidden="true">${Math.round(p.value)}</text>
 							</g>`;
 						})}
 					</svg>
