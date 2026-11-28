@@ -60,7 +60,7 @@ jobs:
           persist-credentials: false
 
       - name: Generate throwaway secrets (masked, in-job only)
-        run: scripts/ci/gen_ci_secrets.sh
+        run: bash scripts/ci/gen_ci_secrets.sh
 
       - name: Validate the Compose file renders
         run: docker compose -f "$COMPOSE_FILE_PATH" config --quiet
@@ -73,7 +73,7 @@ jobs:
         timeout-minutes: 8
         run: |
           docker compose -f "$COMPOSE_FILE_PATH" up -d
-          scripts/ci/wait_ready.sh 300
+          bash scripts/ci/wait_ready.sh 300
 
       - name: Migrations are idempotent (second run is a no-op)
         run: docker compose -f "$COMPOSE_FILE_PATH" run --rm --no-deps migrate
