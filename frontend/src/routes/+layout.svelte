@@ -4,6 +4,12 @@
 
 	let { children } = $props();
 
+	// Signals that hydration finished (progressive forms are usable before this; browser tests wait for it so they
+	// do not type into a server-rendered form that hydration is about to re-render).
+	$effect(() => {
+		document.documentElement.dataset.hydrated = 'true';
+	});
+
 	// Rune state ($state in ui) drives the document theme via an $effect.
 	$effect(() => {
 		const root = document.documentElement;

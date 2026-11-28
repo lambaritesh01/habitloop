@@ -227,8 +227,8 @@ export class HlAnalyticsChart extends LitElement {
 							if (p.value === null) {
 								return svg`<g role="img" aria-label=${label} tabindex="-1">
 									<rect class="gap" x=${x} y=${padT + plotH - 14} width=${bw} height="14" rx="2"></rect>
-									<text x=${cx} y=${padT + plotH - 4} text-anchor="middle">–</text>
-									<text x=${cx} y=${H - 6} text-anchor="middle">${p.label.slice(-3)}</text>
+									<text x=${cx} y=${padT + plotH - 4} text-anchor="middle" aria-hidden="true">–</text>
+									<text x=${cx} y=${H - 6} text-anchor="middle" aria-hidden="true">${p.label.slice(-3)}</text>
 								</g>`;
 							}
 							const top = y(p.value);
@@ -244,8 +244,8 @@ export class HlAnalyticsChart extends LitElement {
 							>
 								<rect class="bar-rect" x=${x} y=${top} width=${bw} height=${h} rx="3"></rect>
 								<rect class="focus-ring" x=${x - 2} y=${top - 2} width=${bw + 4} height=${h + 4} rx="4"></rect>
-								<text class="val" x=${cx} y=${top - 3} text-anchor="middle">${Math.round(p.value)}</text>
-								<text x=${cx} y=${H - 6} text-anchor="middle">${p.label.slice(-3)}</text>
+								<text class="val" x=${cx} y=${top - 3} text-anchor="middle" aria-hidden="true">${Math.round(p.value)}</text>
+								<text x=${cx} y=${H - 6} text-anchor="middle" aria-hidden="true">${p.label.slice(-3)}</text>
 							</g>`;
 						})}
 					</svg>

@@ -121,7 +121,8 @@
 	.days {
 		margin-top: 0.5rem;
 	}
-	.days.dim {
-		opacity: 0.55;
+	/* De-emphasised (not applicable while "Every day" is chosen) without opacity, which fails WCAG contrast. */
+	.days.dim :is(legend, label, .hl-hint) {
+		color: var(--hl-muted);
 	}
 </style>
