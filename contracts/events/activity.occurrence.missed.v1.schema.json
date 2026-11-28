@@ -1,0 +1,181 @@
+{
+  "$id": "habitloop/events/activity.occurrence.missed/v1",
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "additionalProperties": false,
+  "properties": {
+    "correlation_id": {
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "data": {
+      "additionalProperties": false,
+      "properties": {
+        "cause": {
+          "enum": [
+            "AUTO_CLOSED",
+            "EXPLICIT",
+            "MANUAL_LOG",
+            "INTEGRATION_LOG"
+          ],
+          "title": "Cause",
+          "type": "string"
+        },
+        "closes_at": {
+          "format": "date-time",
+          "title": "Closes At",
+          "type": "string"
+        },
+        "completed_at": {
+          "anyOf": [
+            {
+              "format": "date-time",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Completed At"
+        },
+        "habit_id": {
+          "format": "uuid",
+          "title": "Habit Id",
+          "type": "string"
+        },
+        "late": {
+          "title": "Late",
+          "type": "boolean"
+        },
+        "local_date": {
+          "format": "date",
+          "title": "Local Date",
+          "type": "string"
+        },
+        "occurrence_id": {
+          "format": "uuid",
+          "title": "Occurrence Id",
+          "type": "string"
+        },
+        "previous_status": {
+          "enum": [
+            "OPEN",
+            "MISSED"
+          ],
+          "title": "Previous Status",
+          "type": "string"
+        },
+        "progress_value": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "string"
+            }
+          ],
+          "title": "Progress Value"
+        },
+        "schedule_version_id": {
+          "anyOf": [
+            {
+              "format": "uuid",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Schedule Version Id"
+        },
+        "state_version": {
+          "title": "State Version",
+          "type": "integer"
+        },
+        "status": {
+          "enum": [
+            "DONE",
+            "MISSED"
+          ],
+          "title": "Status",
+          "type": "string"
+        },
+        "target_value": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "string"
+            }
+          ],
+          "title": "Target Value"
+        },
+        "timezone": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Timezone"
+        },
+        "user_id": {
+          "format": "uuid",
+          "title": "User Id",
+          "type": "string"
+        }
+      },
+      "required": [
+        "occurrence_id",
+        "habit_id",
+        "user_id",
+        "local_date",
+        "status",
+        "previous_status",
+        "progress_value",
+        "target_value",
+        "state_version",
+        "completed_at",
+        "closes_at",
+        "late",
+        "cause"
+      ],
+      "title": "activity.occurrence.missed",
+      "type": "object"
+    },
+    "event_id": {
+      "format": "uuid",
+      "type": "string"
+    },
+    "occurred_at": {
+      "format": "date-time",
+      "type": "string"
+    },
+    "tenant_id": {
+      "format": "uuid",
+      "type": "string"
+    },
+    "type": {
+      "const": "activity.occurrence.missed"
+    },
+    "version": {
+      "const": 1
+    }
+  },
+  "required": [
+    "event_id",
+    "type",
+    "version",
+    "tenant_id",
+    "occurred_at",
+    "data"
+  ],
+  "title": "activity.occurrence.missed",
+  "type": "object"
+}

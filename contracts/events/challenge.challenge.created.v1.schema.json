@@ -1,0 +1,106 @@
+{
+  "$id": "habitloop/events/challenge.challenge.created/v1",
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "additionalProperties": false,
+  "properties": {
+    "correlation_id": {
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "data": {
+      "additionalProperties": false,
+      "properties": {
+        "challenge_id": {
+          "format": "uuid",
+          "title": "Challenge Id",
+          "type": "string"
+        },
+        "community_id": {
+          "anyOf": [
+            {
+              "format": "uuid",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Community Id"
+        },
+        "ends_on": {
+          "format": "date",
+          "title": "Ends On",
+          "type": "string"
+        },
+        "entity_version": {
+          "title": "Entity Version",
+          "type": "integer"
+        },
+        "owner_tenant_id": {
+          "format": "uuid",
+          "title": "Owner Tenant Id",
+          "type": "string"
+        },
+        "starts_on": {
+          "format": "date",
+          "title": "Starts On",
+          "type": "string"
+        },
+        "target_value": {
+          "title": "Target Value",
+          "type": "integer"
+        },
+        "visibility": {
+          "enum": [
+            "PUBLIC",
+            "PRIVATE"
+          ],
+          "title": "Visibility",
+          "type": "string"
+        }
+      },
+      "required": [
+        "challenge_id",
+        "owner_tenant_id",
+        "visibility",
+        "target_value",
+        "starts_on",
+        "ends_on",
+        "community_id",
+        "entity_version"
+      ],
+      "title": "challenge.challenge.created",
+      "type": "object"
+    },
+    "event_id": {
+      "format": "uuid",
+      "type": "string"
+    },
+    "occurred_at": {
+      "format": "date-time",
+      "type": "string"
+    },
+    "tenant_id": {
+      "format": "uuid",
+      "type": "string"
+    },
+    "type": {
+      "const": "challenge.challenge.created"
+    },
+    "version": {
+      "const": 1
+    }
+  },
+  "required": [
+    "event_id",
+    "type",
+    "version",
+    "tenant_id",
+    "occurred_at",
+    "data"
+  ],
+  "title": "challenge.challenge.created",
+  "type": "object"
+}

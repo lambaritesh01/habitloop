@@ -1,0 +1,85 @@
+{
+  "$id": "habitloop/events/integration.event.received/v1",
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "additionalProperties": false,
+  "properties": {
+    "correlation_id": {
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "data": {
+      "additionalProperties": false,
+      "properties": {
+        "connection_id": {
+          "format": "uuid",
+          "title": "Connection Id",
+          "type": "string"
+        },
+        "habit_id": {
+          "format": "uuid",
+          "title": "Habit Id",
+          "type": "string"
+        },
+        "ingested_at": {
+          "format": "date-time",
+          "title": "Ingested At",
+          "type": "string"
+        },
+        "partner_code": {
+          "title": "Partner Code",
+          "type": "string"
+        },
+        "raw_event_id": {
+          "format": "uuid",
+          "title": "Raw Event Id",
+          "type": "string"
+        },
+        "user_id": {
+          "format": "uuid",
+          "title": "User Id",
+          "type": "string"
+        }
+      },
+      "required": [
+        "raw_event_id",
+        "connection_id",
+        "user_id",
+        "habit_id",
+        "partner_code",
+        "ingested_at"
+      ],
+      "title": "integration.event.received",
+      "type": "object"
+    },
+    "event_id": {
+      "format": "uuid",
+      "type": "string"
+    },
+    "occurred_at": {
+      "format": "date-time",
+      "type": "string"
+    },
+    "tenant_id": {
+      "format": "uuid",
+      "type": "string"
+    },
+    "type": {
+      "const": "integration.event.received"
+    },
+    "version": {
+      "const": 1
+    }
+  },
+  "required": [
+    "event_id",
+    "type",
+    "version",
+    "tenant_id",
+    "occurred_at",
+    "data"
+  ],
+  "title": "integration.event.received",
+  "type": "object"
+}

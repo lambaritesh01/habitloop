@@ -1,0 +1,71 @@
+[project]
+name = "habitloop"
+version = "0.1.0"
+description = "HabitLoop - multi-tenant habit and challenge platform (NAGP case study). Workspace root."
+requires-python = ">=3.13"
+dependencies = []
+
+[tool.uv]
+package = false
+default-groups = ["dev"]
+
+[tool.uv.workspace]
+members = ["libs/habitloop_common", "services/*"]
+
+[dependency-groups]
+dev = [
+    "pytest",
+    "pytest-cov",
+    "httpx",
+    "ruff",
+    "mypy",
+    "moto[server]",
+    "boto3",
+    "pyyaml",
+    "types-pyyaml",
+]
+
+[tool.pytest.ini_options]
+testpaths = ["libs", "services", "tests"]
+addopts = "-ra --strict-markers --import-mode=importlib"
+markers = [
+    "integration: needs local PostgreSQL / moto (start them with scripts/dev/*.ps1)",
+]
+filterwarnings = ["error::DeprecationWarning:habitloop_common.*"]
+
+[tool.ruff]
+line-length = 100
+target-version = "py313"
+extend-exclude = ["frontend", "**/alembic/versions"]
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "B", "UP", "S", "C4", "SIM", "RUF"]
+ignore = ["S101"]
+
+[tool.ruff.lint.flake8-bugbear]
+extend-immutable-calls = ["fastapi.Depends", "fastapi.Security"]
+
+[tool.ruff.lint.per-file-ignores]
+# Every exception below is narrow and has a reason; E501/RUF059/E731 are NOT ignored globally or for whole services.
+# Tests: synthetic credentials (S105/S106), non-crypto randomness (S311), SQL built from constants (S608), and long SQL
+# literals / diagnostic assertion lines that a formatter cannot wrap (E501).
+"**/tests/**" = ["S105", "S106", "S311", "S608", "E501"]
+"tests/**" = ["S105", "S106", "S603", "S607", "E501"]
+# Scripts run local tooling (subprocess of fixed commands); the demos print dense one-line step reports (E501).
+"scripts/**" = ["S603", "S607"]
+"scripts/dev/demo_*.py" = ["E501"]
+# The history seeder documents its injected-clock mechanism in long prose and dense argparse lines (like the demos).
+"scripts/dev/seed_history.py" = ["E501"]
+"scripts/dev/cleanup_test_data.py" = ["E501"]  # long DELETE statements and prose
+# OpenAPI decorator metadata (summaries, descriptions) and SQL statement text are long by nature.
+"services/*/hl_*/routes.py" = ["E501"]
+"services/*/hl_*/service.py" = ["E501"]
+"libs/habitloop_common/habitloop_common/outbox_sql.py" = ["E501", "S608"]  # DDL templates; schema is validated
+# test-support builders of dense event envelopes (shipped in the package only because pytest cannot share helpers)
+"services/analytics/hl_analytics/testkit.py" = ["E501"]
+
+[tool.mypy]
+python_version = "3.13"
+strict = true
+ignore_missing_imports = true
+exclude = ["services/[a-z]+/alembic", "services/[a-z]+/tests"]

@@ -1,0 +1,73 @@
+{
+  "$id": "habitloop/events/challenge.challenge.cancelled/v1",
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "additionalProperties": false,
+  "properties": {
+    "correlation_id": {
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "data": {
+      "additionalProperties": false,
+      "properties": {
+        "cancelled_at": {
+          "format": "date-time",
+          "title": "Cancelled At",
+          "type": "string"
+        },
+        "challenge_id": {
+          "format": "uuid",
+          "title": "Challenge Id",
+          "type": "string"
+        },
+        "entity_version": {
+          "title": "Entity Version",
+          "type": "integer"
+        },
+        "owner_tenant_id": {
+          "format": "uuid",
+          "title": "Owner Tenant Id",
+          "type": "string"
+        }
+      },
+      "required": [
+        "challenge_id",
+        "owner_tenant_id",
+        "cancelled_at",
+        "entity_version"
+      ],
+      "title": "challenge.challenge.cancelled",
+      "type": "object"
+    },
+    "event_id": {
+      "format": "uuid",
+      "type": "string"
+    },
+    "occurred_at": {
+      "format": "date-time",
+      "type": "string"
+    },
+    "tenant_id": {
+      "format": "uuid",
+      "type": "string"
+    },
+    "type": {
+      "const": "challenge.challenge.cancelled"
+    },
+    "version": {
+      "const": 1
+    }
+  },
+  "required": [
+    "event_id",
+    "type",
+    "version",
+    "tenant_id",
+    "occurred_at",
+    "data"
+  ],
+  "title": "challenge.challenge.cancelled",
+  "type": "object"
+}

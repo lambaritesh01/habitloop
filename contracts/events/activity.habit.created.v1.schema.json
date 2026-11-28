@@ -1,0 +1,97 @@
+{
+  "$id": "habitloop/events/activity.habit.created/v1",
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "additionalProperties": false,
+  "properties": {
+    "correlation_id": {
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "data": {
+      "additionalProperties": false,
+      "properties": {
+        "habit_id": {
+          "format": "uuid",
+          "title": "Habit Id",
+          "type": "string"
+        },
+        "integration_metric": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Integration Metric"
+        },
+        "status": {
+          "const": "ACTIVE",
+          "title": "Status",
+          "type": "string"
+        },
+        "target_value": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "string"
+            }
+          ],
+          "title": "Target Value"
+        },
+        "unit": {
+          "title": "Unit",
+          "type": "string"
+        },
+        "user_id": {
+          "format": "uuid",
+          "title": "User Id",
+          "type": "string"
+        }
+      },
+      "required": [
+        "habit_id",
+        "user_id",
+        "unit",
+        "target_value",
+        "integration_metric",
+        "status"
+      ],
+      "title": "activity.habit.created",
+      "type": "object"
+    },
+    "event_id": {
+      "format": "uuid",
+      "type": "string"
+    },
+    "occurred_at": {
+      "format": "date-time",
+      "type": "string"
+    },
+    "tenant_id": {
+      "format": "uuid",
+      "type": "string"
+    },
+    "type": {
+      "const": "activity.habit.created"
+    },
+    "version": {
+      "const": 1
+    }
+  },
+  "required": [
+    "event_id",
+    "type",
+    "version",
+    "tenant_id",
+    "occurred_at",
+    "data"
+  ],
+  "title": "activity.habit.created",
+  "type": "object"
+}

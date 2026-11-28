@@ -1,0 +1,135 @@
+{
+  "$id": "habitloop/events/activity.schedule.version_created/v1",
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "additionalProperties": false,
+  "properties": {
+    "correlation_id": {
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "data": {
+      "additionalProperties": false,
+      "properties": {
+        "effective_from": {
+          "format": "date",
+          "title": "Effective From",
+          "type": "string"
+        },
+        "effective_from_utc": {
+          "format": "date-time",
+          "title": "Effective From Utc",
+          "type": "string"
+        },
+        "frequency": {
+          "enum": [
+            "DAILY",
+            "WEEKLY_DAYS"
+          ],
+          "title": "Frequency",
+          "type": "string"
+        },
+        "habit_id": {
+          "format": "uuid",
+          "title": "Habit Id",
+          "type": "string"
+        },
+        "schedule_version_id": {
+          "format": "uuid",
+          "title": "Schedule Version Id",
+          "type": "string"
+        },
+        "superseded_version_ids": {
+          "items": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "title": "Superseded Version Ids",
+          "type": "array"
+        },
+        "timezone": {
+          "title": "Timezone",
+          "type": "string"
+        },
+        "user_id": {
+          "anyOf": [
+            {
+              "format": "uuid",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "User Id"
+        },
+        "version_number": {
+          "title": "Version Number",
+          "type": "integer"
+        },
+        "weekdays": {
+          "items": {
+            "type": "integer"
+          },
+          "title": "Weekdays",
+          "type": "array"
+        },
+        "window_end": {
+          "format": "time",
+          "title": "Window End",
+          "type": "string"
+        },
+        "window_start": {
+          "format": "time",
+          "title": "Window Start",
+          "type": "string"
+        }
+      },
+      "required": [
+        "habit_id",
+        "schedule_version_id",
+        "version_number",
+        "frequency",
+        "weekdays",
+        "window_start",
+        "window_end",
+        "timezone",
+        "effective_from",
+        "effective_from_utc",
+        "superseded_version_ids"
+      ],
+      "title": "activity.schedule.version_created",
+      "type": "object"
+    },
+    "event_id": {
+      "format": "uuid",
+      "type": "string"
+    },
+    "occurred_at": {
+      "format": "date-time",
+      "type": "string"
+    },
+    "tenant_id": {
+      "format": "uuid",
+      "type": "string"
+    },
+    "type": {
+      "const": "activity.schedule.version_created"
+    },
+    "version": {
+      "const": 1
+    }
+  },
+  "required": [
+    "event_id",
+    "type",
+    "version",
+    "tenant_id",
+    "occurred_at",
+    "data"
+  ],
+  "title": "activity.schedule.version_created",
+  "type": "object"
+}

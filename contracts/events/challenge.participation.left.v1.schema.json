@@ -1,0 +1,157 @@
+{
+  "$id": "habitloop/events/challenge.participation.left/v1",
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "additionalProperties": false,
+  "properties": {
+    "correlation_id": {
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "data": {
+      "additionalProperties": false,
+      "properties": {
+        "challenge_id": {
+          "format": "uuid",
+          "title": "Challenge Id",
+          "type": "string"
+        },
+        "completed_at": {
+          "anyOf": [
+            {
+              "format": "date-time",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Completed At"
+        },
+        "entity_version": {
+          "title": "Entity Version",
+          "type": "integer"
+        },
+        "finalized_at": {
+          "anyOf": [
+            {
+              "format": "date-time",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Finalized At"
+        },
+        "habit_id": {
+          "format": "uuid",
+          "title": "Habit Id",
+          "type": "string"
+        },
+        "joined_at": {
+          "format": "date-time",
+          "title": "Joined At",
+          "type": "string"
+        },
+        "owner_tenant_id": {
+          "format": "uuid",
+          "title": "Owner Tenant Id",
+          "type": "string"
+        },
+        "participation_id": {
+          "format": "uuid",
+          "title": "Participation Id",
+          "type": "string"
+        },
+        "progress": {
+          "title": "Progress",
+          "type": "integer"
+        },
+        "reconciled": {
+          "title": "Reconciled",
+          "type": "boolean"
+        },
+        "status": {
+          "enum": [
+            "ACTIVE",
+            "COMPLETED",
+            "LEFT"
+          ],
+          "title": "Status",
+          "type": "string"
+        },
+        "target_value": {
+          "title": "Target Value",
+          "type": "integer"
+        },
+        "tenant_id": {
+          "format": "uuid",
+          "title": "Tenant Id",
+          "type": "string"
+        },
+        "user_id": {
+          "format": "uuid",
+          "title": "User Id",
+          "type": "string"
+        },
+        "visibility": {
+          "enum": [
+            "PUBLIC",
+            "PRIVATE"
+          ],
+          "title": "Visibility",
+          "type": "string"
+        }
+      },
+      "required": [
+        "participation_id",
+        "challenge_id",
+        "owner_tenant_id",
+        "tenant_id",
+        "user_id",
+        "habit_id",
+        "visibility",
+        "target_value",
+        "status",
+        "progress",
+        "joined_at",
+        "completed_at",
+        "finalized_at",
+        "reconciled",
+        "entity_version"
+      ],
+      "title": "challenge.participation.left",
+      "type": "object"
+    },
+    "event_id": {
+      "format": "uuid",
+      "type": "string"
+    },
+    "occurred_at": {
+      "format": "date-time",
+      "type": "string"
+    },
+    "tenant_id": {
+      "format": "uuid",
+      "type": "string"
+    },
+    "type": {
+      "const": "challenge.participation.left"
+    },
+    "version": {
+      "const": 1
+    }
+  },
+  "required": [
+    "event_id",
+    "type",
+    "version",
+    "tenant_id",
+    "occurred_at",
+    "data"
+  ],
+  "title": "challenge.participation.left",
+  "type": "object"
+}
