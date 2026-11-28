@@ -179,3 +179,31 @@ resource "aws_lambda_function_event_invoke_config" "processor" {
     }
   }
 }
+
+# Lambda Web Functions read their code from a VERSIONED bucket whose policy lets the Lambda service principal read the
+# object (both found by smoke test S1 against the real service).
+resource "aws_s3_bucket_versioning" "artifacts" {
+  bucket = aws_s3_bucket.artifacts.id
+  versioning_configuration { status = "Enabled" }
+}
+
+data "aws_iam_policy_document" "artifacts_lambda" {
+  statement {
+    actions   = ["s3:GetObject", "s3:GetObjectVersion"]
+    resources = ["${aws_s3_bucket.artifacts.arn}/lambda/*"]
+    principals {
+      type        = "Service"
+      identifiers = ["lambda.amazonaws.com"]
+    }
+    condition {
+      test     = "StringEquals"
+      variable = "aws:SourceAccount"
+      values   = [local.account_id]
+    }
+  }
+}
+
+resource "aws_s3_bucket_policy" "artifacts" {
+  bucket = aws_s3_bucket.artifacts.id
+  policy = data.aws_iam_policy_document.artifacts_lambda.json
+}

@@ -66,3 +66,6 @@ desktop.ini
 .vscode/
 
 frontend/e2e-screenshots/
+
+infra/smoke/**/*.zip
+infra/smoke/**/.terraform/

@@ -68,8 +68,9 @@ variable "db_instance_class" {
 }
 
 variable "alert_email" {
-  description = "Email address for the SNS alarm subscription (must confirm the subscription)."
+  description = "Optional email for the SNS alarm subscription (must be confirmed by the recipient); empty = alarms only in the console."
   type        = string
+  default     = ""
 }
 
 variable "log_retention_days" {

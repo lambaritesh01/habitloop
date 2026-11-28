@@ -66,6 +66,10 @@ group is open to the internet (443 and 80). Network ACLs are stateless and list 
 A deployment blocker was found and fixed locally: the startup guard rejected `HL_ENV=aws` unconditionally. Cloud mode is now an explicit opt-in
 (`HL_ALLOW_AWS_RUNTIME=1`, set only in the deployed task definitions) and refuses local dummy credentials and emulator endpoints (6 tests).
 
+### Smoke test S1 result (run against the real account, then destroyed)
+
+Lambda Web Function eligibility on the Free plan in us-east-1: **confirmed** (revision and IamAuth endpoint were created). Three configuration requirements were discovered and are now in Terraform: the code bucket needs S3 versioning; its policy must allow `lambda.amazonaws.com` to read the object; CloudFront does not accept `x-forwarded-proto` in an origin request policy (use `CloudFront-Forwarded-Proto`). **CloudFront distribution creation was refused** ("Your account must be verified before you can add new CloudFront resources"): an AWS Support account-verification case is required before the application can be deployed. The OAC form-POST round trip is therefore still untested. Terraform plan: 261 resources to create, 0 to change or destroy.
+
 ## 3. Deployment packages (built locally, nothing uploaded)
 
 | Asset | How | Result |

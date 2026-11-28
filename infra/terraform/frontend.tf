@@ -7,7 +7,8 @@
 # design (public Function URL plus a shared secret header, kept in git history at commit a264957 as the fallback) is no
 # longer needed. Remaining safeguards:
 #   * a CloudFront Function copies the viewer Host to x-forwarded-host (the origin request policy excludes the viewer Host,
-#     which the endpoint requires) and SvelteKit reads HOST_HEADER/PROTOCOL_HEADER, so the CSRF origin check compares the
+#     which the endpoint requires; x-forwarded-proto is not allowed in an origin request policy, so CloudFront-Forwarded-Proto
+#     is used) and SvelteKit reads HOST_HEADER/PROTOCOL_HEADER, so the CSRF origin check compares the
 #     browser's Origin with the CloudFront domain without a hard-coded ORIGIN (which would create a dependency cycle);
 #   * dynamic responses are never cached (managed CachingDisabled policy; the hooks send Cache-Control: no-store).
 # Verified: the documentation statements and the Terraform provider schema. NOT verified: Free-plan eligibility, pricing
@@ -48,6 +49,7 @@ resource "aws_lambdaweb_function" "ssr" {
 resource "aws_lambdaweb_function_revision" "ssr" {
   function_name = aws_lambdaweb_function.ssr.function_name
   description   = "SvelteKit adapter-node server (package ${var.frontend_package_key})"
+  depends_on    = [aws_s3_bucket_policy.artifacts, aws_s3_bucket_versioning.artifacts]
 
   build_config {
     code_config {
@@ -67,7 +69,7 @@ resource "aws_lambdaweb_function_revision" "ssr" {
     # AWS_LAMBDA_HTTP_ENDPOINT, AWS_REGION and credentials are provided by Lambda and cannot be set here.
     environment_variables = {
       HOST_HEADER                   = "x-forwarded-host"
-      PROTOCOL_HEADER               = "x-forwarded-proto"
+      PROTOCOL_HEADER               = "cloudfront-forwarded-proto"
       HL_BACKEND_CA_PEM             = tls_self_signed_cert.ca.cert_pem
       HL_SERVICE_URL_USER           = local.alb_base
       HL_SERVICE_URL_ACTIVITY       = local.alb_base
@@ -122,7 +124,6 @@ resource "aws_cloudfront_function" "forwarded_host" {
     function handler(event) {
       var request = event.request;
       request.headers['x-forwarded-host'] = { value: request.headers.host.value };
-      request.headers['x-forwarded-proto'] = { value: 'https' };
       return request;
     }
   JS
@@ -138,7 +139,7 @@ resource "aws_cloudfront_origin_request_policy" "ssr" {
   query_strings_config { query_string_behavior = "all" }
   headers_config {
     header_behavior = "whitelist"
-    headers { items = ["Origin", "Accept", "Content-Type", "x-forwarded-host", "x-forwarded-proto"] }
+    headers { items = ["Origin", "Accept", "Content-Type", "x-forwarded-host", "CloudFront-Forwarded-Proto"] }
   }
 }
 
