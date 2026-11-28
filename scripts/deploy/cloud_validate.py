@@ -101,6 +101,17 @@ def poll(fn, timeout: int = 150, every: float = 3.0):  # type: ignore[no-untyped
 
 
 def register(label: str) -> tuple[Site, str, str]:
+    if label == "Dana" and os.environ.get(
+        "HL_DANA_EMAIL"
+    ):  # reuse the account the history was seeded for
+        site, email, pw = Site(), os.environ["HL_DANA_EMAIL"], os.environ["HL_DANA_PASSWORD"]
+        site.post("/login", {"email": email, "password": pw, "next": "/dashboard"})
+        check(
+            "login with the pre-seeded account",
+            "hl_session" in site.c.cookies,
+            "synthetic history account",
+        )
+        return site, email, pw
     site, tag, pw = Site(), uniq(), "Pw-" + secrets.token_urlsafe(14)
     email = f"{label}-{tag}@example.test"
     r = site.post(
@@ -210,7 +221,7 @@ def main() -> int:
         r.status_code == 403,
         f"{r.status_code}",
     )
-    r = a.post("/logout", {}, follow=True)
+    r = a.post("/logout", {"confirm": "yes"}, follow=True)  # a form content type is required
     r = a.get("/dashboard", follow=False)
     check("logout ends the session (dashboard redirects to login)", r.status_code == 303)
     r = a.post("/login", {"email": email_a, "password": pw_a, "next": "/dashboard"})
@@ -252,8 +263,13 @@ def main() -> int:
     )
     check(
         "log progress (native POST): DONE",
-        r.status_code == 200 and "1 / 2" in re.sub(r"\s+", " ", r.text),
-        "stat shows 1 / 2",
+        r.status_code == 200
+        and {
+            o["habit_id"]: o["status"]
+            for o in alb("/api/activity/v1/occurrences/today", token_a).json()
+        }.get(habit)
+        == "DONE",
+        "occurrence status DONE in Activity",
     )
     r2 = a.post(
         "/dashboard?/log",
@@ -400,17 +416,14 @@ def main() -> int:
 
     # ---- genuine R1 recommendation (needs the seeded history) ----
     if recommendation:
-        habit_walk = os.environ.get("HL_WALK_HABIT_ID", "")
-        r = a.get("/recommendations")
-        wid = (
-            re.search(
-                r'name="habit_id" value="([0-9a-f-]{36})"',
-                r.text.split("Evening walk")[0][-4000:] + r.text.split("Evening walk")[1][:2500],
-            )
-            if "Evening walk" in r.text
-            else None
+        walk = next(
+            (
+                h["id"]
+                for h in alb("/api/activity/v1/habits", token_a).json()
+                if h["name"] == "Evening walk"
+            ),
+            "",
         )
-        walk = habit_walk or (wid.group(1) if wid else "")
         check("seeded habit 'Evening walk' is present", bool(walk))
         got = poll(
             lambda: (
@@ -444,7 +457,7 @@ def main() -> int:
                 {"recommendation_id": rec["id"], "habit_id": walk},
                 follow=False,
             )
-            versions = alb(f"/api/activity/v1/habits/{walk}/schedules", token_a).json()
+            versions = alb(f"/api/activity/v1/habits/{walk}/schedule-versions", token_a).json()
             check(
                 "idempotent acceptance: still exactly two schedule versions",
                 len(versions) == 2,
