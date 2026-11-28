@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { seed, ssr } from '$lib/hydration';
 	import { enhance } from '$app/forms';
 	import { SubmitState } from '$lib/state/submit.svelte';
 
@@ -26,7 +27,8 @@
 		<input
 			id="name"
 			name="name"
-			value={v.name ?? ''}
+			value={ssr(v.name ?? '')}
+			use:seed={v.name ?? ''}
 			aria-invalid={form?.fields?.name ? 'true' : undefined}
 		/>
 		{#if form?.fields?.name}<p class="hl-error">{form.fields.name}</p>{/if}
@@ -60,7 +62,8 @@
 				id="starts_on"
 				name="starts_on"
 				type="date"
-				value={v.starts_on ?? data.today}
+				value={ssr(v.starts_on ?? data.today)}
+				use:seed={v.starts_on ?? data.today}
 				aria-invalid={form?.fields?.starts_on ? 'true' : undefined}
 			/>
 			{#if form?.fields?.starts_on}<p class="hl-error">{form.fields.starts_on}</p>{/if}
@@ -71,7 +74,8 @@
 				id="ends_on"
 				name="ends_on"
 				type="date"
-				value={v.ends_on ?? ''}
+				value={ssr(v.ends_on ?? '')}
+				use:seed={v.ends_on ?? ''}
 				aria-invalid={form?.fields?.ends_on ? 'true' : undefined}
 			/>
 			{#if form?.fields?.ends_on}<p class="hl-error">{form.fields.ends_on}</p>{/if}
@@ -85,7 +89,8 @@
 				min="1"
 				max="1000"
 				step="1"
-				value={v.target_value ?? '7'}
+				value={ssr(v.target_value ?? '7')}
+				use:seed={v.target_value ?? '7'}
 				aria-invalid={form?.fields?.target_value ? 'true' : undefined}
 			/>
 			{#if form?.fields?.target_value}<p class="hl-error">{form.fields.target_value}</p>{/if}

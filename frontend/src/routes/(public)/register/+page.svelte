@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { seed, ssr } from '$lib/hydration';
 	import { enhance } from '$app/forms';
 	import TimezoneField from '$lib/components/TimezoneField.svelte';
 	import { SubmitState } from '$lib/state/submit.svelte';
@@ -49,7 +50,8 @@
 				<input
 					id="invite_token"
 					name="invite_token"
-					value={data.invite}
+					value={ssr(data.invite)}
+					use:seed={data.invite}
 					autocomplete="off"
 					spellcheck="false"
 					aria-invalid={form?.fields?.invite_token ? 'true' : undefined}
@@ -65,7 +67,8 @@
 				<input
 					id="tenant_name"
 					name="tenant_name"
-					value={form?.values?.tenant_name ?? ''}
+					value={ssr(form?.values?.tenant_name ?? '')}
+					use:seed={form?.values?.tenant_name ?? ''}
 					autocomplete="organization"
 					aria-invalid={form?.fields?.tenant_name ? 'true' : undefined}
 				/>
@@ -79,7 +82,8 @@
 			<input
 				id="display_name"
 				name="display_name"
-				value={form?.values?.display_name ?? ''}
+				value={ssr(form?.values?.display_name ?? '')}
+				use:seed={form?.values?.display_name ?? ''}
 				autocomplete="nickname"
 				aria-invalid={form?.fields?.display_name ? 'true' : undefined}
 			/>
@@ -96,7 +100,8 @@
 				name="email"
 				type="email"
 				autocomplete="email"
-				value={form?.values?.email ?? ''}
+				value={ssr(form?.values?.email ?? '')}
+				use:seed={form?.values?.email ?? ''}
 				aria-invalid={form?.fields?.email ? 'true' : undefined}
 			/>
 			{#if form?.fields?.email}<p class="hl-error">{form.fields.email}</p>{/if}

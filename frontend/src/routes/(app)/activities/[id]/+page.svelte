@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { seed, ssr } from '$lib/hydration';
 	import { enhance } from '$app/forms';
 	import OccurrenceCard from '$lib/components/OccurrenceCard.svelte';
 	import ScheduleFields from '$lib/components/ScheduleFields.svelte';
@@ -156,7 +157,8 @@
 						name="name"
 						maxlength="80"
 						required
-						value={form?.values?.name ?? h.name}
+						value={ssr(form?.values?.name ?? h.name)}
+						use:seed={form?.values?.name ?? h.name}
 					/>
 					{#if f.name}<p class="hl-error">{f.name}</p>{/if}
 				</div>
@@ -167,7 +169,8 @@
 						name="unit"
 						maxlength="20"
 						required
-						value={form?.values?.unit ?? h.unit}
+						value={ssr(form?.values?.unit ?? h.unit)}
+						use:seed={form?.values?.unit ?? h.unit}
 					/>
 					{#if f.unit}<p class="hl-error">{f.unit}</p>{/if}
 				</div>

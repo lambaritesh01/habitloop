@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { seed, ssr } from '$lib/hydration';
 	import { enhance } from '$app/forms';
 	import { SubmitState } from '$lib/state/submit.svelte';
 
@@ -24,7 +25,8 @@
 				type="email"
 				autocomplete="username"
 				required
-				value={form?.values?.email ?? ''}
+				value={ssr(form?.values?.email ?? '')}
+				use:seed={form?.values?.email ?? ''}
 				aria-invalid={form?.fields?.email ? 'true' : undefined}
 				aria-describedby={form?.fields?.email ? 'email-err' : undefined}
 			/>

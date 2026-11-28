@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { seed, ssr } from '$lib/hydration';
 	import { enhance } from '$app/forms';
 	import ScheduleFields from './ScheduleFields.svelte';
 	import { SubmitState } from '$lib/state/submit.svelte';
@@ -37,7 +38,8 @@
 				name="name"
 				maxlength="80"
 				required
-				value={form?.values?.name ?? ''}
+				value={ssr(form?.values?.name ?? '')}
+				use:seed={form?.values?.name ?? ''}
 				placeholder="e.g. Morning run"
 				aria-invalid={f.name ? 'true' : undefined}
 			/>
@@ -49,7 +51,8 @@
 				id="{idPrefix}-unit"
 				name="unit"
 				maxlength="20"
-				value={form?.values?.unit ?? 'times'}
+				value={ssr(form?.values?.unit ?? 'times')}
+				use:seed={form?.values?.unit ?? 'times'}
 				aria-invalid={f.unit ? 'true' : undefined}
 			/>
 			<span class="hl-hint">minutes, pages, glasses, times…</span>
@@ -61,7 +64,8 @@
 				id="{idPrefix}-target"
 				name="target_value"
 				inputmode="decimal"
-				value={form?.values?.target_value ?? '1'}
+				value={ssr(form?.values?.target_value ?? '1')}
+				use:seed={form?.values?.target_value ?? '1'}
 				aria-invalid={f.target_value ? 'true' : undefined}
 			/>
 			<span class="hl-hint">Fixed after creation. 1 means a simple done / not done.</span>

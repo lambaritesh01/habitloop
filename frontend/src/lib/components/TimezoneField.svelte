@@ -1,5 +1,6 @@
 <script lang="ts">
 	import { onMount } from 'svelte';
+	import { ssr } from '$lib/hydration';
 
 	interface Props {
 		name?: string;
@@ -18,17 +19,17 @@
 		hint = 'An IANA zone such as Europe/Berlin. Your habits run on this zone’s calendar.'
 	}: Props = $props();
 
-	// What the person typed (null = not touched yet) and the browser's own zone as a suggestion.
-	let typed = $state<string | null>(null);
-	let detected = $state('');
+	// The browser's own zone is only a suggestion for an EMPTY field. The server renders `value` (see $lib/hydration);
+	// the client never overwrites what the person already typed, even before hydration finished.
+	let input: HTMLInputElement | undefined = $state();
 	let zones = $state<string[]>([]);
-	const current = $derived(typed ?? (value || detected));
 
 	// Browser-only enhancement: suggest the viewer's own zone and offer the full list. The field is
 	// a plain text input first, so it works (and validates server-side) without JavaScript.
 	onMount(() => {
 		try {
-			detected = Intl.DateTimeFormat().resolvedOptions().timeZone ?? '';
+			const detected = Intl.DateTimeFormat().resolvedOptions().timeZone ?? '';
+			if (input && input.value === '') input.value = value || detected;
 		} catch {
 			/* leave empty: the user types a zone */
 		}
@@ -48,8 +49,8 @@
 	<input
 		{id}
 		{name}
-		value={current}
-		oninput={(e) => (typed = e.currentTarget.value)}
+		bind:this={input}
+		value={ssr(value)}
 		list="{id}-list"
 		autocomplete="off"
 		spellcheck="false"

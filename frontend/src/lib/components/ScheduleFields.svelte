@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { seed, ssr } from '$lib/hydration';
 	import TimezoneField from './TimezoneField.svelte';
 	import { WEEKDAYS_LONG } from '$lib/format/time';
 
@@ -91,7 +92,8 @@
 				id="{idPrefix}-ws"
 				name="window_start"
 				type="time"
-				value={echo?.window_start ?? clock(value.window_start, '00:00')}
+				value={ssr(echo?.window_start ?? clock(value.window_start, '00:00'))}
+				use:seed={echo?.window_start ?? clock(value.window_start, '00:00')}
 				aria-invalid={errors.window_start ? 'true' : undefined}
 			/>
 			{#if errors.window_start}<p class="hl-error">{errors.window_start}</p>{/if}
@@ -102,7 +104,8 @@
 				id="{idPrefix}-we"
 				name="window_end"
 				type="time"
-				value={echo?.window_end ?? clock(value.window_end, '23:59')}
+				value={ssr(echo?.window_end ?? clock(value.window_end, '23:59'))}
+				use:seed={echo?.window_end ?? clock(value.window_end, '23:59')}
 				aria-invalid={errors.window_end ? 'true' : undefined}
 			/>
 			<span class="hl-hint">Same day, after the start time.</span>
