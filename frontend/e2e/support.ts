@@ -1,0 +1,123 @@
+import crypto from 'node:crypto';
+import { execFileSync } from 'node:child_process';
+import path from 'node:path';
+import type { Page } from '@playwright/test';
+
+/** Playwright helpers. STATUS: written, not executed (no browser available in Phase 4). */
+
+export const uniq = () => `${Date.now().toString(36)}${crypto.randomBytes(3).toString('hex')}`;
+export const password = () => `Pw-${crypto.randomBytes(12).toString('base64url')}`;
+
+export interface Person {
+	email: string;
+	password: string;
+	name: string;
+}
+
+export function newPerson(label = 'E2E'): Person {
+	const tag = uniq();
+	return {
+		email: `${tag}@example.test`,
+		password: password(),
+		name: `${label} ${tag}`.slice(0, 30)
+	};
+}
+
+/** Register a new organisation through the real registration form (JavaScript on or off). */
+export async function register(page: Page, p: Person, org = `Org ${uniq()}`): Promise<void> {
+	await page.goto('/register');
+	await page.getByLabel('Organisation name').fill(org);
+	await page.getByLabel('Display name').fill(p.name);
+	await page.getByLabel('Email').fill(p.email);
+	await page.getByLabel('Password', { exact: true }).fill(p.password);
+	await page.getByLabel('Repeat password').fill(p.password);
+	await page.getByLabel('Time zone').fill('Europe/Berlin');
+	await page.getByRole('button', { name: 'Create account' }).click();
+	await page.waitForURL(/\/onboarding/);
+}
+
+export async function createHabit(
+	page: Page,
+	h: { name: string; unit?: string; target?: string }
+): Promise<void> {
+	await page.goto('/activities/new');
+	await page.getByLabel('Name').first().fill(h.name);
+	await page.getByLabel('Unit').fill(h.unit ?? 'times');
+	await page.getByLabel('Daily target').fill(h.target ?? '1');
+	await page.getByLabel('Every day').check();
+	await page.getByLabel('Window starts').fill('00:00');
+	await page.getByLabel('Window ends').fill('23:59');
+	await page.getByRole('button', { name: 'Create activity' }).click();
+	await page.waitForURL(/\/activities\/[0-9a-f-]{36}/);
+}
+
+/**
+ * Authenticated simulated-wearable event, sent to the REAL ingestion API with the documented
+ * hmac-sha256-v1 signature (what scripts/dev/simulator.ps1 does).
+ */
+export async function sendWearableEvent(opts: {
+	keyId: string;
+	secret: string;
+	value: number;
+	unit: string;
+}): Promise<number> {
+	const body = JSON.stringify({
+		event_id: `e2e-${crypto.randomBytes(6).toString('hex')}`,
+		event_type: 'activity.recorded',
+		value: opts.value,
+		unit: opts.unit,
+		occurred_at: new Date().toISOString()
+	});
+	const ts = String(Math.floor(Date.now() / 1000));
+	const sig = crypto.createHmac('sha256', opts.secret).update(`v1:${ts}.${body}`).digest('hex');
+	const res = await fetch(
+		'http://127.0.0.1:8004/api/integration/v1/partners/habitloop-connect/events',
+		{
+			method: 'POST',
+			headers: {
+				'content-type': 'application/json',
+				'x-hl-key-id': opts.keyId,
+				'x-hl-timestamp': ts,
+				'x-hl-signature': `v1=${sig}`
+			},
+			body
+		}
+	);
+	return res.status;
+}
+
+/** Create the synthetic 28-day history that makes a genuine recommendation possible (injected clock). */
+export function seedHistory(p: Person, habitName: string): void {
+	const repo = path.resolve(__dirname, '../..');
+	const env = { ...process.env, HL_DEMO_EMAIL: p.email, HL_DEMO_PASSWORD: p.password };
+	if (process.platform === 'win32') {
+		execFileSync(
+			'powershell.exe',
+			[
+				'-NoProfile',
+				'-File',
+				path.join(repo, 'scripts/dev/seed_history.ps1'),
+				'-HabitName',
+				habitName
+			],
+			{ env, timeout: 240_000 }
+		);
+		return;
+	}
+	// Linux / CI: run the seeder from the project environment (HL_PW_* role passwords, HL_PG_HOST and the User API
+	// are taken from the environment). The CI job stops the scheduler container around this call (see the workflow).
+	const compose = process.env.HL_COMPOSE_FILE; // set by the CI workflow; pauses the real-clock scheduler container
+	const dc = (verb: 'stop' | 'start') =>
+		compose &&
+		execFileSync('docker', ['compose', '-f', compose, verb, 'scheduler'], { timeout: 120_000 });
+	dc('stop');
+	try {
+		execFileSync(
+			process.env.HL_SEED_PYTHON ?? 'python',
+			[path.join(repo, 'scripts/dev/seed_history.py'), '--habit-name', habitName],
+			{ env, timeout: 240_000 }
+		);
+	} finally {
+		dc('start');
+	}
+}
