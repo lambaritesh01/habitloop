@@ -18,8 +18,8 @@ resource "aws_service_discovery_http_namespace" "main" {
 # Loops of the event pipeline and the occurrence scheduler: the same modules that run locally (scripts/dev/events.ps1).
 locals {
   db_host = aws_db_instance.main.address
-  db_url  = { for r in ["user", "activity", "challenge", "integration", "recommendation", "relay", "scheduler", "challenge_worker", "integration_worker"] :
-    r => "postgresql+psycopg://svc_${r}@${aws_db_instance.main.address}:5432/habitloop" }
+  db_url = { for r in ["user", "activity", "challenge", "integration", "recommendation", "relay", "scheduler", "challenge_worker", "integration_worker"] :
+  r => "postgresql+psycopg://svc_${r}@${aws_db_instance.main.address}:5432/habitloop" }
 
   loops = {
     "integration-relay" = {
@@ -68,14 +68,16 @@ locals {
   alb_base = "https://${aws_lb.main.dns_name}"
 
   common_env = {
-    HL_ENV         = "aws"
-    HL_LOG_LEVEL   = "INFO"
-    AWS_REGION     = var.region
-    HL_DB_IAM_AUTH = "1"
+    HL_ENV = "aws"
+    # explicit cloud opt-in (habitloop_common.guard); never set locally
+    HL_ALLOW_AWS_RUNTIME = "1"
+    HL_LOG_LEVEL         = "INFO"
+    AWS_REGION           = var.region
+    HL_DB_IAM_AUTH       = "1"
   }
 
   api_env = {
-    user = {}
+    user = { HL_DB_URL = local.db_url["user"] }
     activity = {
       HL_DB_URL = local.db_url["activity"]
     }
@@ -97,12 +99,37 @@ locals {
       HL_ANALYTICS_URL = "http://analytics:8005"
     }
   }
-  # the User service signs tokens; every other service only verifies with the public key
-  api_env_user = { HL_DB_URL = local.db_url["user"] }
 
   workloads = merge(
-    { for k, v in local.services : k => { kind = "api", repo = k, port = v.port, command = null } },
-    { for k, v in local.loops : k => { kind = "loop", repo = "pipeline", port = null, command = ["python", "-m", v.module, "--loop", k == "scheduler" ? "30" : "2"] } }
+    { for k, v in local.services : k => { kind = "api", repo = k, port = v.port } },
+    { for k, v in local.loops : k => { kind = "loop", repo = "pipeline", port = 0 } }
+  )
+
+  # Final environment per workload. The User service signs tokens (private key from Secrets Manager); every other API
+  # service only verifies with the public key. Maps are used so that the conditionals have one consistent type.
+  workload_env = merge(
+    { for k in keys(local.services) : k => merge(
+      local.common_env,
+      local.api_env[k],
+      k == "user" ? tomap({}) : tomap({ HL_JWT_PUBLIC_KEY_PEM = tls_private_key.jwt.public_key_pem })
+    ) },
+    { for k, v in local.loops : k => merge(local.common_env, v.env) }
+  )
+
+  # Container fields that differ between API services (port, health check) and loops (command).
+  container_extra = merge(
+    { for k, v in local.services : k => {
+      portMappings = [{ name = k, containerPort = v.port, protocol = "tcp" }]
+      healthCheck = {
+        command  = ["CMD-SHELL", "python -c \"import urllib.request as u; u.urlopen('http://127.0.0.1:${v.port}/api/${k}/health/live', timeout=3)\""]
+        interval = 15
+        timeout  = 5
+        retries  = 3
+      }
+    } },
+    { for k, v in local.loops : k => {
+      command = ["python", "-m", v.module, "--loop", k == "scheduler" ? "30" : "2"]
+    } }
   )
 }
 
@@ -134,13 +161,7 @@ resource "aws_ecs_task_definition" "workload" {
       essential              = true
       readonlyRootFilesystem = true
       linuxParameters        = { initProcessEnabled = true }
-      environment = [for k, v in merge(
-        local.common_env,
-        each.value.kind == "api" ? merge(
-          each.key == "user" ? local.api_env_user : { HL_JWT_PUBLIC_KEY_PEM = tls_private_key.jwt.public_key_pem },
-          local.api_env[each.key]
-        ) : local.loops[each.key].env
-      ) : { name = k, value = v }]
+      environment            = [for k, v in local.workload_env[each.key] : { name = k, value = v }]
       secrets = concat(
         each.key == "user" ? [{ name = "HL_JWT_PRIVATE_KEY_PEM", valueFrom = aws_secretsmanager_secret.jwt_private.arn }] : [],
         each.key == "integration" ? [{ name = "HL_PARTNER_MASTER_KEY", valueFrom = aws_secretsmanager_secret.partner_master.arn }] : []
@@ -154,15 +175,7 @@ resource "aws_ecs_task_definition" "workload" {
         }
       }
     },
-    each.value.kind == "api" ? {
-      portMappings = [{ name = each.key, containerPort = each.value.port, protocol = "tcp" }]
-      healthCheck = {
-        command  = ["CMD-SHELL", "python -c \"import urllib.request as u; u.urlopen('http://127.0.0.1:${each.value.port}/api/${each.key}/health/live', timeout=3)\""]
-        interval = 15
-        timeout  = 5
-        retries  = 3
-      }
-    } : { command = each.value.command }
+    local.container_extra[each.key]
   )])
 }
 

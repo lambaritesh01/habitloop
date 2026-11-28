@@ -44,9 +44,10 @@ variable "image_tag" {
   type        = string
 }
 
-variable "frontend_image_uri" {
-  description = "Container image (ECR, Lambda Web Adapter included) of the SvelteKit server that runs on Lambda."
+variable "frontend_package_key" {
+  description = "S3 key (in the artifact bucket) of the zip built by scripts/deploy/build_packages.py frontend."
   type        = string
+  default     = "lambda/habitloop-frontend.zip"
 }
 
 variable "lambda_package_bucket_key" {

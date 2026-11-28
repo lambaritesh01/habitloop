@@ -1,0 +1,18 @@
+# CodeBuild build specification for the HabitLoop container images (run inside the AWS account; see infra/terraform/build.tf).
+# Builds every image from the uploaded source zip and pushes it to ECR with an immutable tag. No credential is stored: the
+# project's service role provides the registry login. UNVERIFIED until the first build.
+version: 0.2
+phases:
+  pre_build:
+    commands:
+      - aws ecr get-login-password --region "$AWS_DEFAULT_REGION" | docker login --username AWS --password-stdin "$ECR_REGISTRY"
+  build:
+    commands:
+      - |
+        set -eu
+        for pair in $IMAGES; do
+          name="${pair%%=*}"; dockerfile="${pair#*=}"
+          echo "building $name from $dockerfile"
+          docker build -f "$dockerfile" -t "$ECR_REGISTRY/$PROJECT_NAME/$name:$IMAGE_TAG" .
+          docker push "$ECR_REGISTRY/$PROJECT_NAME/$name:$IMAGE_TAG"
+        done

@@ -1,15 +1,17 @@
-# Frontend: S3 (static assets) + CloudFront + the SvelteKit server on Lambda behind a Function URL (doc 06, ADR-003).
+# Frontend: S3 (static assets) + CloudFront + the SvelteKit server on a Lambda WEB FUNCTION (doc 06, ADR-003, ADR-036).
 #
-# Decision D3 (form POST security): CloudFront origin access control for a Lambda Function URL requires the CLIENT to send
-# a SHA-256 of the request body, which a browser form post cannot do, so the Function URL is NOT IAM-protected. Instead:
-#   * CloudFront adds a secret header (x-origin-verify) and the SvelteKit server rejects requests without it
-#     (src/lib/server/origin.ts; enabled by HL_ORIGIN_VERIFY);
-#   * a CloudFront Function copies the viewer's Host to x-forwarded-host and sets x-forwarded-proto=https, and the server
-#     is started with HOST_HEADER / PROTOCOL_HEADER so SvelteKit's CSRF origin check compares the browser's Origin with
-#     the CloudFront domain WITHOUT a hard-coded ORIGIN (which would create a Terraform dependency cycle);
-#   * dynamic responses are never cached (Cache-Control: no-store from the hooks; the default behaviour uses the managed
-#     CachingDisabled policy and forwards all cookies, query strings and the Origin header).
-# All of this is UNVERIFIED until gate G0 (a real CloudFront/Function URL round trip with a form post).
+# Gate-G0 decision D3 (revised): AWS now documents Lambda Web Functions (Node.js 24, arm64, zip only, own HTTPS endpoint)
+# and CloudFront origin access control for them with the always-amz-auth signing behaviour, under which CloudFront signs
+# POST/PUT/PATCH origin requests with an UNSIGNED PAYLOAD, so browser form posts need no body hash. The endpoint uses
+# IamAuth and only this distribution may invoke it (resource policy): the origin is not publicly callable, so the earlier
+# design (public Function URL plus a shared secret header, kept in git history at commit a264957 as the fallback) is no
+# longer needed. Remaining safeguards:
+#   * a CloudFront Function copies the viewer Host to x-forwarded-host (the origin request policy excludes the viewer Host,
+#     which the endpoint requires) and SvelteKit reads HOST_HEADER/PROTOCOL_HEADER, so the CSRF origin check compares the
+#     browser's Origin with the CloudFront domain without a hard-coded ORIGIN (which would create a dependency cycle);
+#   * dynamic responses are never cached (managed CachingDisabled policy; the hooks send Cache-Control: no-store).
+# Verified: the documentation statements and the Terraform provider schema. NOT verified: Free-plan eligibility, pricing
+# (the per-unit rates were not retrieved verbatim), a real form POST round trip (smoke test S1 in docs/AWS_DEPLOYMENT.md).
 
 resource "aws_s3_bucket" "frontend" {
   bucket_prefix = "${var.name}-frontend-"
@@ -31,31 +33,41 @@ resource "aws_cloudfront_origin_access_control" "s3" {
   signing_protocol                  = "sigv4"
 }
 
-resource "aws_cloudwatch_log_group" "lambda_frontend" {
-  name              = "/aws/lambda/${var.name}-frontend"
-  retention_in_days = var.log_retention_days
+resource "aws_cloudfront_origin_access_control" "web" {
+  name                              = "${var.name}-web-function"
+  origin_access_control_origin_type = "lambda"
+  signing_behavior                  = "always-amz-auth"
+  signing_protocol                  = "sigv4" # regional endpoint (SigV4a is only for global endpoints)
 }
 
-resource "aws_lambda_function" "frontend" {
+# ---- the SvelteKit server --------------------------------------------------------------------------------------------
+resource "aws_lambdaweb_function" "ssr" {
   function_name = "${var.name}-frontend"
-  role          = aws_iam_role.lambda_frontend.arn
-  package_type  = "Image"
-  image_uri     = var.frontend_image_uri
-  memory_size   = 512
-  timeout       = 15
+}
 
-  # Writes the pinned CA to /tmp so Node trusts ONLY the project CA for the ALB, then starts the SvelteKit server.
-  image_config {
-    command = ["sh", "-c", "printf '%s' \"$HL_BACKEND_CA_PEM\" > /tmp/backend-ca.pem && NODE_EXTRA_CA_CERTS=/tmp/backend-ca.pem exec node build"]
+resource "aws_lambdaweb_function_revision" "ssr" {
+  function_name = aws_lambdaweb_function.ssr.function_name
+  description   = "SvelteKit adapter-node server (package ${var.frontend_package_key})"
+
+  build_config {
+    code_config {
+      s3_object {
+        bucket = aws_s3_bucket.artifacts.id
+        key    = var.frontend_package_key
+      }
+    }
+    runtime_config {
+      runtime = "nodejs24.x"
+    }
   }
 
-  environment {
-    variables = {
-      PORT                          = "8080"
-      AWS_LWA_PORT                  = "8080"
+  service_config {
+    execution_role_arn = aws_iam_role.lambda_frontend.arn
+    timeout_seconds    = 30
+    # AWS_LAMBDA_HTTP_ENDPOINT, AWS_REGION and credentials are provided by Lambda and cannot be set here.
+    environment_variables = {
       HOST_HEADER                   = "x-forwarded-host"
       PROTOCOL_HEADER               = "x-forwarded-proto"
-      HL_ORIGIN_VERIFY              = random_password.origin_verify.result
       HL_BACKEND_CA_PEM             = tls_self_signed_cert.ca.cert_pem
       HL_SERVICE_URL_USER           = local.alb_base
       HL_SERVICE_URL_ACTIVITY       = local.alb_base
@@ -65,15 +77,43 @@ resource "aws_lambda_function" "frontend" {
       HL_SERVICE_URL_RECOMMENDATION = local.alb_base
     }
   }
-
-  depends_on = [aws_cloudwatch_log_group.lambda_frontend]
 }
 
-resource "aws_lambda_function_url" "frontend" {
-  function_name      = aws_lambda_function.frontend.function_name
-  authorization_type = "NONE" # protected by the origin-verify header (see above)
+resource "aws_lambdaweb_function_endpoint" "ssr" {
+  function_name = aws_lambdaweb_function.ssr.function_name
+  endpoint_name = "main"
+  endpoint_type = "HomeRegion"
+  auth_type     = "IamAuth"
+
+  revision_weight {
+    revision_id = aws_lambdaweb_function_revision.ssr.revision_id
+    weight      = 100
+  }
 }
 
+# Only this CloudFront distribution may invoke the endpoint.
+data "aws_iam_policy_document" "web_endpoint" {
+  statement {
+    actions   = ["lambda:InvokeWebFunctionEndpoint"]
+    resources = [aws_lambdaweb_function_endpoint.ssr.arn]
+    principals {
+      type        = "Service"
+      identifiers = ["cloudfront.amazonaws.com"]
+    }
+    condition {
+      test     = "StringEquals"
+      variable = "AWS:SourceArn"
+      values   = [aws_cloudfront_distribution.main.arn]
+    }
+  }
+}
+
+resource "aws_lambdaweb_resource_policy" "ssr" {
+  resource_arn = aws_lambdaweb_function_endpoint.ssr.arn
+  policy       = data.aws_iam_policy_document.web_endpoint.json
+}
+
+# ---- CloudFront --------------------------------------------------------------------------------------------------------
 resource "aws_cloudfront_function" "forwarded_host" {
   name    = "${var.name}-forwarded-host"
   runtime = "cloudfront-js-2.0"
@@ -88,10 +128,10 @@ resource "aws_cloudfront_function" "forwarded_host" {
   JS
 }
 
-# Managed policies (ids are stable AWS constants).
 data "aws_cloudfront_cache_policy" "disabled" { name = "Managed-CachingDisabled" }
 data "aws_cloudfront_cache_policy" "optimized" { name = "Managed-CachingOptimized" }
 
+# The viewer Host header is deliberately NOT forwarded (the Web Function endpoint answers 404 for the distribution's name).
 resource "aws_cloudfront_origin_request_policy" "ssr" {
   name = "${var.name}-ssr"
   cookies_config { cookie_behavior = "all" }
@@ -116,17 +156,14 @@ resource "aws_cloudfront_distribution" "main" {
   }
 
   origin {
-    origin_id   = "lambda-ssr"
-    domain_name = replace(replace(aws_lambda_function_url.frontend.function_url, "https://", ""), "/", "")
+    origin_id                = "web-function"
+    domain_name              = aws_lambdaweb_function_endpoint.ssr.domain_name
+    origin_access_control_id = aws_cloudfront_origin_access_control.web.id
     custom_origin_config {
       http_port              = 80
       https_port             = 443
       origin_protocol_policy = "https-only"
       origin_ssl_protocols   = ["TLSv1.2"]
-    }
-    custom_header {
-      name  = "x-origin-verify"
-      value = random_password.origin_verify.result
     }
   }
 
@@ -143,7 +180,7 @@ resource "aws_cloudfront_distribution" "main" {
 
   # Everything else (pages, form actions, the BFF endpoints) is dynamic: never cached, all methods allowed.
   default_cache_behavior {
-    target_origin_id         = "lambda-ssr"
+    target_origin_id         = "web-function"
     viewer_protocol_policy   = "redirect-to-https"
     allowed_methods          = ["GET", "HEAD", "OPTIONS", "PUT", "POST", "PATCH", "DELETE"]
     cached_methods           = ["GET", "HEAD"]

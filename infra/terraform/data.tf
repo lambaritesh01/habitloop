@@ -1,8 +1,8 @@
 # Data tier: PostgreSQL (RDS), DynamoDB projection, private ECR repositories.
 
-# ---- ECR: one private repository per service plus the pipeline image and the frontend server image ----------------------
+# ---- ECR: one private repository per service plus and the pipeline image ----------------------
 locals {
-  ecr_repos = toset(concat(keys(local.services), ["pipeline", "frontend"]))
+  ecr_repos = toset(concat(keys(local.services), ["pipeline"]))
 }
 
 resource "aws_ecr_repository" "repo" {
@@ -100,9 +100,15 @@ resource "aws_dynamodb_table" "analytics" {
 
   global_secondary_index {
     name            = "GSI1"
-    hash_key        = "GSI1PK"
-    range_key       = "GSI1SK"
     projection_type = "ALL"
+    key_schema {
+      attribute_name = "GSI1PK"
+      key_type       = "HASH"
+    }
+    key_schema {
+      attribute_name = "GSI1SK"
+      key_type       = "RANGE"
+    }
   }
 
   server_side_encryption { enabled = true } # AWS-owned key unless a CMK is configured

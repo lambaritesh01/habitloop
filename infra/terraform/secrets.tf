@@ -35,11 +35,3 @@ resource "aws_secretsmanager_secret_version" "partner_master" {
   secret_id     = aws_secretsmanager_secret.partner_master.id
   secret_string = random_password.partner_master.result
 }
-
-# Shared secret between CloudFront and the SvelteKit Lambda: the Function URL cannot use CloudFront OAC for browser
-# form POSTs (OAC would require the browser to send a body hash), so the URL is open and requests are accepted only when
-# they carry this header, which CloudFront adds. See frontend.tf and the README (decision D3).
-resource "random_password" "origin_verify" {
-  length  = 40
-  special = false
-}

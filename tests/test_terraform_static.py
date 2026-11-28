@@ -90,9 +90,15 @@ def test_frontend_uses_default_cloudfront_certificate_and_never_caches_dynamic_p
     text = _files()["frontend.tf"]
     assert "cloudfront_default_certificate = true" in text  # no domain is purchased
     assert "Managed-CachingDisabled" in text
-    assert "x-origin-verify" in text and "HL_ORIGIN_VERIFY" in text
+    assert "always-amz-auth" in text and "IamAuth" in text
 
 
 def test_nothing_is_provisioned_without_the_example_variables_file_being_untracked() -> None:
     assert not list(TF.glob("*.tfvars")), "a real tfvars file must never be committed"
     assert (TF / "terraform.tfvars.example").is_file()
+
+
+def test_every_cloud_workload_sets_the_explicit_runtime_opt_in() -> None:
+    files = _files()
+    for name in ("ecs.tf", "dbinit.tf", "messaging.tf"):
+        assert "HL_ALLOW_AWS_RUNTIME" in files[name], name

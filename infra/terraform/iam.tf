@@ -74,16 +74,16 @@ resource "aws_iam_role" "task" {
 locals {
   # database role each workload connects as (RDS IAM authentication)
   db_roles = {
-    user                 = ["svc_user"]
-    activity             = ["svc_activity"]
-    challenge            = ["svc_challenge"]
-    integration          = ["svc_integration"]
-    recommendation       = ["svc_recommendation"]
-    "integration-relay"  = ["svc_relay", "svc_integration_worker"]
-    relay                = ["svc_relay"]
-    worker               = ["svc_challenge_worker"]
-    "challenge-relay"    = ["svc_relay"]
-    scheduler            = ["svc_scheduler"]
+    user                = ["svc_user"]
+    activity            = ["svc_activity"]
+    challenge           = ["svc_challenge"]
+    integration         = ["svc_integration"]
+    recommendation      = ["svc_recommendation"]
+    "integration-relay" = ["svc_relay", "svc_integration_worker"]
+    relay               = ["svc_relay"]
+    worker              = ["svc_challenge_worker"]
+    "challenge-relay"   = ["svc_relay"]
+    scheduler           = ["svc_scheduler"]
   }
   publishers = toset(["integration-relay", "relay", "challenge-relay"])
 }
@@ -115,7 +115,7 @@ data "aws_iam_policy_document" "task" {
   dynamic "statement" {
     for_each = contains(["analytics", "analytics-consumer"], each.key) ? [1] : []
     content {
-      actions = ["dynamodb:GetItem", "dynamodb:Query", "dynamodb:PutItem", "dynamodb:UpdateItem", "dynamodb:DeleteItem", "dynamodb:BatchGetItem", "dynamodb:TransactWriteItems"]
+      actions   = ["dynamodb:GetItem", "dynamodb:Query", "dynamodb:PutItem", "dynamodb:UpdateItem", "dynamodb:DeleteItem", "dynamodb:BatchGetItem", "dynamodb:TransactWriteItems"]
       resources = [aws_dynamodb_table.analytics.arn, "${aws_dynamodb_table.analytics.arn}/index/*"]
     }
   }
@@ -151,6 +151,10 @@ data "aws_iam_policy_document" "lambda_processor" {
   statement {
     actions   = ["rds-db:connect"]
     resources = ["arn:${local.partition}:rds-db:${var.region}:${local.account_id}:dbuser:${aws_db_instance.main.resource_id}/svc_integration_worker"]
+  }
+  statement {
+    actions   = ["sqs:SendMessage"]
+    resources = [aws_sqs_queue.processor_dlq.arn] # Lambda on-failure destination
   }
 }
 

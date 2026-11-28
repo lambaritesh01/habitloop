@@ -3,12 +3,12 @@
 # need application changes and is a documented residual risk, security groups restrict the path to the ALB).
 
 resource "aws_lb" "main" {
-  name               = "${var.name}-alb"
-  load_balancer_type = "application"
-  internal           = false
-  subnets            = aws_subnet.public[*].id
-  security_groups    = [aws_security_group.alb.id]
-  idle_timeout       = 60
+  name                       = "${var.name}-alb"
+  load_balancer_type         = "application"
+  internal                   = false
+  subnets                    = aws_subnet.public[*].id
+  security_groups            = [aws_security_group.alb.id]
+  idle_timeout               = 60
   drop_invalid_header_fields = true
 }
 

@@ -91,7 +91,7 @@ resource "aws_cloudwatch_log_group" "lambda_processor" {
 resource "aws_lambda_function" "processor" {
   function_name = "${var.name}-event-processor"
   role          = aws_iam_role.lambda_processor.arn
-  runtime       = "python3.13" # the newest runtime assumed available; the project targets 3.14 (verify at G0)
+  runtime       = "python3.14" # a python3.14 Lambda was verified on this account in Phase 1
   handler       = "hl_integration.lambda_handler.handler"
   s3_bucket     = aws_s3_bucket.artifacts.id
   s3_key        = var.lambda_package_bucket_key
@@ -106,6 +106,7 @@ resource "aws_lambda_function" "processor" {
   environment {
     variables = {
       HL_ENV                       = "aws"
+      HL_ALLOW_AWS_RUNTIME         = "1"
       HL_DB_IAM_AUTH               = "1"
       HL_INTEGRATION_WORKER_DB_URL = "postgresql+psycopg://svc_integration_worker@${aws_db_instance.main.address}:5432/habitloop"
     }
@@ -162,4 +163,19 @@ data "aws_iam_policy_document" "processor_dlq" {
 resource "aws_sqs_queue_policy" "processor_dlq" {
   queue_url = aws_sqs_queue.processor_dlq.id
   policy    = data.aws_iam_policy_document.processor_dlq.json
+}
+
+# Lambda's own asynchronous retries (EventBridge invokes the function asynchronously): two retries by default; the event is
+# kept at most one hour, and an event that still fails goes to the processor DLQ (on-failure destination). This is a second,
+# independent layer behind the EventBridge target retry policy and the target DLQ above (current AWS documentation).
+resource "aws_lambda_function_event_invoke_config" "processor" {
+  function_name                = aws_lambda_function.processor.function_name
+  maximum_retry_attempts       = 2
+  maximum_event_age_in_seconds = 3600
+
+  destination_config {
+    on_failure {
+      destination = aws_sqs_queue.processor_dlq.arn
+    }
+  }
 }
