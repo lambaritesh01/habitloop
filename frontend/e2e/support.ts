@@ -1,5 +1,5 @@
 import crypto from 'node:crypto';
-import { execFileSync } from 'node:child_process';
+import { spawnSync } from 'node:child_process';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import type { Page } from '@playwright/test';
@@ -102,12 +102,43 @@ export async function sendWearableEvent(opts: {
 	return res.status;
 }
 
+/**
+ * Run a command and fail with the TAIL of its output (never the whole log: the seeder's in-process services print one
+ * JSON line per request, far more than the default 1 MiB buffer of execFileSync, which would abort a healthy run).
+ */
+function run(
+	cmd: string,
+	args: string[],
+	env: NodeJS.ProcessEnv,
+	timeout: number,
+	expectSummary = false
+): void {
+	const r = spawnSync(cmd, args, {
+		env,
+		timeout,
+		encoding: 'utf8',
+		maxBuffer: 256 * 1024 * 1024
+	});
+	if (r.error || r.status !== 0) {
+		const lines = [r.stdout ?? '', r.stderr ?? ''].join('\n').trim().split('\n');
+		throw new Error(
+			[
+				`${path.basename(cmd)} ${args.slice(0, 3).join(' ')} failed (status ${r.status}, ${r.error ?? 'no spawn error'})`,
+				...lines.slice(-25)
+			].join('\n')
+		);
+	}
+	if (expectSummary && !(r.stdout ?? '').includes('SEED_SUMMARY')) {
+		throw new Error('seed_history.py finished without printing SEED_SUMMARY');
+	}
+}
+
 /** Create the synthetic 28-day history that makes a genuine recommendation possible (injected clock). */
 export function seedHistory(p: Person, habitName: string): void {
 	const repo = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..');
 	const env = { ...process.env, HL_DEMO_EMAIL: p.email, HL_DEMO_PASSWORD: p.password };
 	if (process.platform === 'win32') {
-		execFileSync(
+		run(
 			'powershell.exe',
 			[
 				'-NoProfile',
@@ -116,22 +147,26 @@ export function seedHistory(p: Person, habitName: string): void {
 				'-HabitName',
 				habitName
 			],
-			{ env, timeout: 540_000 }
+			env,
+			900_000
 		);
 		return;
 	}
 	// Linux / CI: run the seeder from the project environment (HL_PW_* role passwords, HL_PG_HOST and the User API
-	// are taken from the environment). The CI job stops the scheduler container around this call (see the workflow).
-	const compose = process.env.HL_COMPOSE_FILE; // set by the CI workflow; pauses the real-clock scheduler container
-	const dc = (verb: 'stop' | 'start') =>
-		compose &&
-		execFileSync('docker', ['compose', '-f', compose, verb, 'scheduler'], { timeout: 120_000 });
+	// are taken from the environment). The CI job stops the scheduler container around this call, because the
+	// real-clock scheduler would close the injected-clock days as MISSED.
+	const compose = process.env.HL_COMPOSE_FILE;
+	const dc = (verb: 'stop' | 'start') => {
+		if (compose) run('docker', ['compose', '-f', compose, verb, 'scheduler'], process.env, 120_000);
+	};
 	dc('stop');
 	try {
-		execFileSync(
+		run(
 			process.env.HL_SEED_PYTHON ?? 'python',
 			[path.join(repo, 'scripts/dev/seed_history.py'), '--habit-name', habitName],
-			{ env, timeout: 540_000 }
+			env,
+			900_000,
+			true
 		);
 	} finally {
 		dc('start');

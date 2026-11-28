@@ -14,6 +14,15 @@ import {
  * driven a real browser; the same server-side behaviour is proven by tests/native (HTTP level).
  * Requires the full stack (stack.ps1 up) and PowerShell for the history seeder.
  */
+/** Next calendar day in the habit's zone, formatted like the app (dd/mm/yyyy). */
+function tomorrowInBerlin(): string {
+	const today = new Intl.DateTimeFormat('en-CA', { timeZone: 'Europe/Berlin' }).format(new Date());
+	const [y, m, d] = today.split('-').map(Number);
+	const next = new Date(Date.UTC(y, m - 1, d + 1));
+	const pad = (n: number) => String(n).padStart(2, '0');
+	return `${pad(next.getUTCDate())}/${pad(next.getUTCMonth() + 1)}/${next.getUTCFullYear()}`;
+}
+
 const logs: string[] = [];
 test.beforeEach(({ page }) => {
 	logs.length = 0;
@@ -40,7 +49,7 @@ test.afterEach(async ({ page }, info) => {
 test('registration -> dashboard -> activities -> challenge -> wearable -> analytics -> recommendation', async ({
 	page
 }) => {
-	test.setTimeout(720_000);
+	test.setTimeout(1_200_000);
 	const dana = newPerson('Dana');
 
 	// 1 Registration and login
@@ -148,12 +157,23 @@ test('registration -> dashboard -> activities -> challenge -> wearable -> analyt
 	}).toPass({ timeout: 180_000, intervals: [5_000] });
 	await expect(page.getByText(/ranking score/i).first()).toBeVisible();
 	await page.getByRole('button', { name: 'Accept and update schedule' }).first().click();
-	await expect(page.getByText(/Schedule version 2/).first()).toBeVisible();
-	await expect(page.getByText(/taking effect on/).first()).toBeVisible();
-	// Idempotent read-back: after a reload the accepted state and version are unchanged (no second version).
+
+	// The page re-reads the authoritative recommendation: new schedule version 2, effective at the next local midnight
+	// of the habit's zone (Europe/Berlin), shown as the date of that day.
+	const done = page.getByRole('status').filter({ hasText: 'Schedule updated' });
+	await expect(done).toContainText(/schedule version\s+2/i);
+	await expect(done).toContainText('taking effect on');
+	await expect(done).toContainText(tomorrowInBerlin());
+
+	// Idempotent read-back: reloading re-reads the same accepted state; no second version appears.
 	await page.reload();
-	await expect(page.getByText(/Schedule version 2/).first()).toBeVisible();
-	await expect(page.getByText(/Schedule version 3/)).toHaveCount(0);
+	await expect(done).toContainText(/schedule version\s+2/i);
+
+	// The Activity Service holds the immutable versions: v1 stays in force, v2 is pending and came from a suggestion.
+	await page.getByRole('link', { name: /View the habit's schedule versions/ }).click();
+	await expect(page.getByRole('row', { name: /^v2.*Suggestion.*Pending/ })).toBeVisible();
+	await expect(page.getByRole('row', { name: /^v1.*In\s+force/ })).toBeVisible();
+	await expect(page.getByRole('row', { name: /^v3/ })).toHaveCount(0);
 
 	// No uncaught page error (for example a runaway Svelte effect) at any point of the journey.
 	expect(logs.filter((l) => l.startsWith('pageerror'))).toEqual([]);
