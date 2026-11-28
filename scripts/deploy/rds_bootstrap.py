@@ -47,10 +47,10 @@ def to_iam_variant(sql: str) -> str:
             out.append(f"GRANT rds_iam TO {m.group(1)};")
             if m.group(1) == "migrator":
                 # The master user must be allowed to create schemas owned by `migrator` and to alter its default
-                # privileges. The role exists only after the creation block above, so the grant comes here. INHERIT FALSE is
-                # essential: with inheritance the master user would become a (transitive) member of `rds_iam` and could
-                # no longer log in with its password (found by the first real RDS run).
-                out.append("GRANT migrator TO CURRENT_USER WITH INHERIT FALSE, SET TRUE;")
+                # privileges (ALTER DEFAULT PRIVILEGES FOR ROLE needs an inheriting membership; WITH INHERIT FALSE was
+                # tried and refused). Consequence found on RDS: through `migrator` the master user becomes a member of
+                # `rds_iam`, so after the first run it can only log in with an IAM token; main() falls back to one.
+                out.append("GRANT migrator TO CURRENT_USER;")
             continue
         out.append(line)
     if sorted(granted) != sorted(APP_ROLES):
