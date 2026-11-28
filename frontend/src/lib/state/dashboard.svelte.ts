@@ -1,3 +1,4 @@
+import { untrack } from 'svelte';
 import { Poller, PollUnauthorizedError } from './poller.svelte';
 import { pulseSignature, type Pulse } from '$lib/dashboard/pulse';
 
@@ -96,17 +97,22 @@ export class DashboardState {
 
 	/** A manual action just succeeded: expect projections to follow, poll fast for a bounded time. */
 	expectUpdate(): void {
-		this.awaiting = true;
-		this.poller.kick();
+		untrack(() => {
+			this.awaiting = true;
+			this.poller.kick();
+		});
 	}
 
+	/** Called from the page's `$effect`: runs untracked so the effect never depends on state it writes. */
 	start(): void {
-		this.poller.start();
-		// A pending integration event means an update is on its way: poll fast.
-		if (this.pendingEvents > 0) this.expectUpdate();
+		untrack(() => {
+			this.poller.start();
+			// A pending integration event means an update is on its way: poll fast.
+			if (this.pendingEvents > 0) this.expectUpdate();
+		});
 	}
 
 	stop(): void {
-		this.poller.stop();
+		untrack(() => this.poller.stop());
 	}
 }

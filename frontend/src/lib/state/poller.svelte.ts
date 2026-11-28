@@ -16,6 +16,8 @@
  *  - a 401 stops polling and reports `unauthorized` (never retried).
  */
 
+import { untrack } from 'svelte';
+
 export class PollUnauthorizedError extends Error {
 	constructor() {
 		super('unauthorized');
@@ -102,7 +104,14 @@ export class Poller<T> {
 		return this.fast ? this.o.fastIntervalMs : this.o.slowIntervalMs;
 	}
 
+	// start/kick/stop are called from `$effect`s. They read and write the poller's own $state, so they run untracked:
+	// otherwise the calling effect would depend on the state it just wrote and re-trigger itself
+	// (`effect_update_depth_exceeded`, observed in a real browser; see effects.svelte.test.ts).
 	start(): void {
+		untrack(() => this.startUntracked());
+	}
+
+	private startUntracked(): void {
 		if (this.status === 'polling') return;
 		this.status = this.o.isVisible() ? 'polling' : 'paused';
 		if (typeof document !== 'undefined') {
@@ -122,6 +131,10 @@ export class Poller<T> {
 
 	/** An action just happened (or an event is expected): poll quickly for a bounded time. */
 	kick(): void {
+		untrack(() => this.kickUntracked());
+	}
+
+	private kickUntracked(): void {
 		if (this.status === 'stopped' || this.status === 'idle') return;
 		this.fastUntil = this.o.now() + this.o.fastForMs;
 		this.fast = true;
@@ -129,6 +142,10 @@ export class Poller<T> {
 	}
 
 	stop(): void {
+		untrack(() => this.stopUntracked());
+	}
+
+	private stopUntracked(): void {
 		this.status = 'stopped';
 		this.clearTimer();
 		this.controller?.abort();
