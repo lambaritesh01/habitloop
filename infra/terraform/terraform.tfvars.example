@@ -1,0 +1,7 @@
+# Copy to an UNTRACKED file (for example ../../../local-notes/habitloop.auto.tfvars) and fill in. Never commit real values.
+allowed_account_ids = ["000000000000"] # the personal NAGP account id only
+region              = "us-east-1"
+image_tag           = "git-0000000"
+frontend_image_uri  = "000000000000.dkr.ecr.us-east-1.amazonaws.com/habitloop/frontend:git-0000000"
+alert_email         = "you@example.test"
+egress_mode         = "nat_gateway" # or "endpoints" if the NAT gateway is not permitted on the Free plan
