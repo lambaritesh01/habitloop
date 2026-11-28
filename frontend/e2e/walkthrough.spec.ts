@@ -154,4 +154,7 @@ test('registration -> dashboard -> activities -> challenge -> wearable -> analyt
 	await page.reload();
 	await expect(page.getByText(/Schedule version 2/).first()).toBeVisible();
 	await expect(page.getByText(/Schedule version 3/)).toHaveCount(0);
+
+	// No uncaught page error (for example a runaway Svelte effect) at any point of the journey.
+	expect(logs.filter((l) => l.startsWith('pageerror'))).toEqual([]);
 });
