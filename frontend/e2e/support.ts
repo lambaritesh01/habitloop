@@ -1,6 +1,7 @@
 import crypto from 'node:crypto';
 import { execFileSync } from 'node:child_process';
 import path from 'node:path';
+import { fileURLToPath } from 'node:url';
 import type { Page } from '@playwright/test';
 
 /** Playwright helpers. STATUS: written, not executed (no browser available in Phase 4). */
@@ -103,7 +104,7 @@ export async function sendWearableEvent(opts: {
 
 /** Create the synthetic 28-day history that makes a genuine recommendation possible (injected clock). */
 export function seedHistory(p: Person, habitName: string): void {
-	const repo = path.resolve(__dirname, '../..');
+	const repo = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..');
 	const env = { ...process.env, HL_DEMO_EMAIL: p.email, HL_DEMO_PASSWORD: p.password };
 	if (process.platform === 'win32') {
 		execFileSync(
