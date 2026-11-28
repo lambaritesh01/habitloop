@@ -95,7 +95,7 @@ open http://127.0.0.1:3000
 docker compose -f local/compose/docker-compose.yml down -v --remove-orphans
 ```
 
-Details, ports and processing modes: [docs/DOCKER_COMPOSE.md](docs/DOCKER_COMPOSE.md). The stack was built and run on a GitHub-hosted runner; see [docs/KNOWN_LIMITATIONS.md](docs/KNOWN_LIMITATIONS.md) for what has and has not been verified.
+Details, ports and processing modes: [docs/DOCKER_COMPOSE.md](docs/DOCKER_COMPOSE.md). AWS deployment proposal (not deployed): [docs/AWS_DEPLOYMENT.md](docs/AWS_DEPLOYMENT.md). The stack was built and run on a GitHub-hosted runner; see [docs/KNOWN_LIMITATIONS.md](docs/KNOWN_LIMITATIONS.md) for what has and has not been verified.
 
 ## API documentation (OpenAPI)
 

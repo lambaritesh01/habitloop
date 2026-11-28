@@ -66,3 +66,10 @@ The same sequence applies unchanged once the Compose stack (not yet validated) o
 The demonstration database `habitloop` is for the walkthrough; automated suites use disposable databases (`stack.ps1 up -Native` for the HTTP suites, a run-scoped database for `test.ps1 -Integration`), so repeated test runs no longer accumulate tenants there. To rehearse the walkthrough without leaving anything behind use `stack.ps1 up -Native` and finish with `stack.ps1 down -DropNative`. The same sequence is executed as one scenario by `frontend/tests/native/walkthrough.native.test.ts`.
 
 The Phase 3F recommendation demonstration (`demo.ps1 recommendation`) drives the event pipeline itself (`events.ps1 once`): run it with the always-on loops stopped (`events.ps1 stop`, `scheduler.ps1 stop`), otherwise the stack's relay competes for the same events and step 6 fails.
+
+## Proposed recording sequence (for the final submission video)
+
+Two separate recordings, never mixed up:
+
+1. **Local walkthrough (available now, synthetic data):** `docker compose up`, then follow steps 1-15 above in one take: register, create the activity, create and join the challenge first, log (DONE), mark a second habit MISSED, connect the partner, send the signed event with the simulator and watch the open dashboard update without a reload, open analytics, seed the history, generate the timing recommendation, accept it and open the habit's schedule versions (v2 pending from the next local midnight). The same journey runs as `frontend/e2e/walkthrough.spec.ts` and passed on a hosted runner. Local screenshots must be labelled "local Docker Compose".
+2. **Deployed application (does not exist yet):** repeat the journey against the CloudFront address after an approved AWS deployment, plus the autoscaling demonstration, the CloudWatch dashboard and the network diagram with real identifiers (see [AWS_DEPLOYMENT.md](AWS_DEPLOYMENT.md)). Nothing for this recording has been produced, and no cloud screenshot may be created before a real deployment.
