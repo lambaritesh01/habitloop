@@ -103,3 +103,7 @@
 ## Phase 6C final result and Phase 7 preparation
 * The complete browser walkthrough passed on a GitHub-hosted runner against the Compose stack (21 of 21 Playwright tests, including the Linux history seeding, the genuine R1 recommendation, its acceptance as schedule version 2 effective at the next local midnight, and the idempotent read-back). Passing commit: `d60bce0`; later commits (RDS IAM-auth hook, origin-verify guard, Terraform, documentation) have not been run in CI.
 * Terraform under `infra/terraform` and [AWS_DEPLOYMENT.md](AWS_DEPLOYMENT.md) are a proposal: Terraform has never been validated, no AWS call was made, and the RDS IAM-auth hook and the CloudFront origin-verify guard are unit-tested only. No deployed-application evidence exists.
+
+## AWS readiness (Phase 8 preparation)
+* Terraform passes `fmt` and `validate` offline; no plan, apply or AWS call has happened, and nothing is deployed. Free-plan eligibility (Fargate, NAT, CodeBuild, Lambda Web Functions), Web Function pricing, the CloudFront form-POST round trip, the pinned-CA call from Lambda to the ALB, IAM-token database logins and the RDS bootstrap are unverified (see docs/AWS_DEPLOYMENT.md, smoke tests).
+* The startup guard now allows `HL_ENV=aws` only with the explicit `HL_ALLOW_AWS_RUNTIME=1`; local runs are unchanged. The commits after `d60bce0` have not been run in hosted CI (the seven attempts are used).
