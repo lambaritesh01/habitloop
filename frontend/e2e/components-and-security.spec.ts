@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test';
-import { createHabit, newPerson, register } from './support';
+import { createHabit, newPerson, register, gotoReady } from './support';
 
 /**
  * Browser-only properties that HTTP-level tests cannot prove: Lit registration and hydration,
@@ -12,7 +12,7 @@ test('the four Lit components register, upgrade and are accessible', async ({ pa
 	});
 	await register(page, newPerson('Lit'));
 	await createHabit(page, { name: 'Lit habit', unit: 'minutes', target: '5' });
-	await page.goto('/dashboard');
+	await gotoReady(page, '/dashboard');
 
 	for (const tag of ['hl-activity-summary', 'hl-analytics-chart']) {
 		await expect.poll(() => page.evaluate((t) => Boolean(customElements.get(t)), tag)).toBe(true);
@@ -29,11 +29,11 @@ test('the four Lit components register, upgrade and are accessible', async ({ pa
 	// No hydration mismatch or Lit/Svelte errors in the console.
 	expect(consoleErrors.filter((e) => /hydrat|lit|custom element/i.test(e))).toEqual([]);
 
-	await page.goto('/challenges');
+	await gotoReady(page, '/challenges');
 	await expect
 		.poll(() => page.evaluate(() => Boolean(customElements.get('hl-challenge-card'))))
 		.toBe(true);
-	await page.goto('/integrations');
+	await gotoReady(page, '/integrations');
 	await expect
 		.poll(() => page.evaluate(() => Boolean(customElements.get('hl-partner-tile'))))
 		.toBe(true);
@@ -45,7 +45,7 @@ test('the access token is invisible to page JavaScript and never stored in the b
 	context
 }) => {
 	await register(page, newPerson('Sec'));
-	await page.goto('/dashboard');
+	await gotoReady(page, '/dashboard');
 	const cookies = await context.cookies();
 	const session = cookies.find((c) => c.name === 'hl_session');
 	expect(session?.httpOnly).toBe(true);
@@ -78,8 +78,7 @@ test('the Content-Security-Policy is enforced without violations on the main scr
 		'/recommendations',
 		'/profile'
 	]) {
-		await page.goto(path);
-		await page.waitForLoadState('networkidle');
+		await gotoReady(page, path);
 	}
 	expect(violations).toEqual([]);
 });
@@ -90,7 +89,7 @@ test('signing out clears the session and protected pages are no longer reachable
 	await register(page, newPerson('Out'));
 	await page.getByRole('button', { name: 'Sign out' }).first().click();
 	await expect(page).toHaveURL(/\/login\?reason=signed-out/);
-	await page.goto('/dashboard');
+	await gotoReady(page, '/dashboard');
 	await expect(page).toHaveURL(/\/login/);
 	await page.goBack();
 	// The no-store response must stop the back button from showing a cached private page.
@@ -103,6 +102,6 @@ test('an expired session is explained and the user can return to where they were
 }) => {
 	await register(page, newPerson('Exp'));
 	await context.clearCookies();
-	await page.goto('/activities');
+	await gotoReady(page, '/activities');
 	await expect(page).toHaveURL(/\/login\?reason=required&next=%2Factivities/);
 });

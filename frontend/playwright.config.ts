@@ -21,7 +21,7 @@ export default defineConfig({
 	testDir: 'e2e',
 	workers: 1,
 	retries: 0,
-	timeout: 180_000,
+	timeout: 90_000, // the long walkthrough raises its own limit
 	expect: { timeout: 20_000 },
 	reporter: ci ? [['list'], ['junit', { outputFile: 'test-results/junit.xml' }]] : 'list',
 	outputDir: 'test-results',

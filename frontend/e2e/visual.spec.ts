@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test';
-import { createHabit, newPerson, register } from './support';
+import { createHabit, newPerson, register, gotoReady } from './support';
 
 /**
  * Responsive visual evidence with SYNTHETIC data only: one account, a few key screens, full-page screenshots per
@@ -22,7 +22,7 @@ test('key screens render without horizontal overflow and are captured for inspec
 	await register(page, p);
 	await createHabit(page, { name: 'Morning stretch', unit: 'minutes', target: '10' });
 	for (const route of SCREENS) {
-		await page.goto(route);
+		await gotoReady(page, route);
 		await expect(page.locator('main')).toBeVisible();
 		const overflow = await page.evaluate(
 			() => document.documentElement.scrollWidth - document.documentElement.clientWidth

@@ -8,6 +8,15 @@ import type { Page } from '@playwright/test';
 export const uniq = () => `${Date.now().toString(36)}${crypto.randomBytes(3).toString('hex')}`;
 export const password = () => `Pw-${crypto.randomBytes(12).toString('base64url')}`;
 
+/**
+ * Navigate and, when JavaScript is on, wait until the app has hydrated (the root layout sets html[data-hydrated]).
+ * Typing into a server-rendered form before hydration lets hydration re-render the inputs and drop the typed values.
+ */
+export async function gotoReady(page: Page, url: string, js = true): Promise<void> {
+	await page.goto(url);
+	if (js) await page.locator('html[data-hydrated="true"]').waitFor({ state: 'attached' });
+}
+
 export interface Person {
 	email: string;
 	password: string;
@@ -24,8 +33,13 @@ export function newPerson(label = 'E2E'): Person {
 }
 
 /** Register a new organisation through the real registration form (JavaScript on or off). */
-export async function register(page: Page, p: Person, org = `Org ${uniq()}`): Promise<void> {
-	await page.goto('/register');
+export async function register(
+	page: Page,
+	p: Person,
+	org = `Org ${uniq()}`,
+	js = true
+): Promise<void> {
+	await gotoReady(page, '/register', js);
 	await page.getByLabel('Organisation name').fill(org);
 	await page.getByLabel('Display name').fill(p.name);
 	await page.getByLabel('Email').fill(p.email);
@@ -38,9 +52,10 @@ export async function register(page: Page, p: Person, org = `Org ${uniq()}`): Pr
 
 export async function createHabit(
 	page: Page,
-	h: { name: string; unit?: string; target?: string }
+	h: { name: string; unit?: string; target?: string },
+	js = true
 ): Promise<void> {
-	await page.goto('/activities/new');
+	await gotoReady(page, '/activities/new', js);
 	await page.getByLabel('Name').first().fill(h.name);
 	await page.getByLabel('Unit').fill(h.unit ?? 'times');
 	await page.getByLabel('Daily target').fill(h.target ?? '1');

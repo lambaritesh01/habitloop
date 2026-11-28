@@ -1,6 +1,6 @@
 import AxeBuilder from '@axe-core/playwright';
 import { expect, test } from '@playwright/test';
-import { createHabit, newPerson, register } from './support';
+import { createHabit, newPerson, register, gotoReady } from './support';
 
 /**
  * Automated accessibility checks (axe-core, WCAG 2.x A/AA rules) on the key screens, desktop and mobile projects.
@@ -28,13 +28,20 @@ test('key screens have no serious or critical automated accessibility violations
 	const report: string[] = [];
 	const blocking: string[] = [];
 	async function audit(route: string) {
-		await page.goto(route);
+		await gotoReady(page, route);
 		await expect(page.locator('main')).toBeVisible();
 		const r = await new AxeBuilder({ page })
 			.withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa'])
 			.analyze();
 		for (const v of r.violations) {
-			const line = `${route} [${v.impact}] ${v.id}: ${v.help} (${v.nodes.length} node(s))`;
+			const where = v.nodes
+				.slice(0, 4)
+				.map(
+					(n) =>
+						`${n.target.join(' ')} ${(n.any[0]?.message ?? n.failureSummary ?? '').slice(0, 160)}`
+				)
+				.join(' | ');
+			const line = `${route} [${v.impact}] ${v.id}: ${v.help} (${v.nodes.length} node(s)) ${where}`;
 			report.push(line);
 			if (v.impact === 'serious' || v.impact === 'critical') blocking.push(line);
 		}

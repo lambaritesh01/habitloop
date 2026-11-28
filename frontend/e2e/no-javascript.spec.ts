@@ -1,6 +1,8 @@
 import { expect, test } from '@playwright/test';
 import { newPerson, register, uniq } from './support';
 
+const inThreeDays = () => new Date(Date.now() + 3 * 864e5).toISOString().slice(0, 10);
+
 /**
  * Genuine SvelteKit form actions must work with JavaScript DISABLED (plain HTML form posts).
  * STATUS: WRITTEN, NOT EXECUTED (selectors for the invitation/linking journeys are unverified until a real browser run). The same server-side proof exists as cookie-aware HTTP form
@@ -12,7 +14,7 @@ test('register, create an activity, log it and link nothing without JavaScript',
 	page
 }) => {
 	const p = newPerson('NoJS');
-	await register(page, p);
+	await register(page, p, undefined, false);
 
 	// Creating an activity (required server action) via a plain form post + redirect.
 	await page.getByLabel('Name').first().fill('Walk');
@@ -30,11 +32,11 @@ test('register, create an activity, log it and link nothing without JavaScript',
 });
 
 test('server-side validation errors render without JavaScript', async ({ page }) => {
+	// Not signed in: the protected form redirects to the login page with a safe return path.
 	await page.goto('/activities/new');
-	await page.getByRole('button', { name: 'Create activity' }).click();
-	// Not signed in: redirected to the login page with a safe return path.
 	await expect(page).toHaveURL(/\/login\?reason=required/);
 
+	// Submitting the empty login form is validated on the server and the errors render.
 	await page.getByRole('button', { name: 'Sign in' }).click();
 	await expect(page.getByText('Email is required.')).toBeVisible();
 });
@@ -43,7 +45,7 @@ test('integration linking is a plain form post: connect the partner, then link a
 	page
 }) => {
 	const p = newPerson('NoJS2');
-	await register(page, p);
+	await register(page, p, undefined, false);
 	await page.getByLabel('Name').first().fill('Read');
 	await page.getByLabel('Unit').fill('pages');
 	await page.getByLabel('Daily target').fill('1');
@@ -72,7 +74,7 @@ test('challenge invitation acceptance is a plain form post (administrator invite
 	const a = newPerson('Admin');
 	const m = newPerson('Member');
 	const org = `Org ${uniq()}`;
-	await register(admin, a, org);
+	await register(admin, a, org, false);
 
 	// Administrator creates a one-time tenant invitation; the member registers through it.
 	await admin.goto('/profile');
@@ -83,7 +85,7 @@ test('challenge invitation acceptance is a plain form post (administrator invite
 	const token = (await admin.locator('code').first().textContent())?.trim() ?? '';
 	expect(token.length).toBeGreaterThanOrEqual(20);
 	await member.goto('/register');
-	await member.getByLabel('Join an existing organisation').check();
+	await member.getByLabel('I have an invitation').check();
 	await member.getByLabel('Invitation token').fill(token);
 	await member.getByLabel('Display name').fill(m.name);
 	await member.getByLabel('Email').fill(m.email);
@@ -102,11 +104,13 @@ test('challenge invitation acceptance is a plain form post (administrator invite
 	// Administrator creates a private challenge and invites the member (form post).
 	await admin.goto('/challenges/new');
 	await admin.getByLabel('Name').first().fill('Invite-only');
-	await admin.getByLabel('Visibility').selectOption('PRIVATE');
-	await admin.getByRole('button', { name: /create/i }).click();
+	await admin.getByLabel(/Private/).check();
+	await admin.getByLabel('Ends on').fill(inThreeDays());
+	await admin.getByLabel('Goal (completed days)').fill('1');
+	await admin.getByRole('button', { name: 'Create challenge' }).click();
 	await admin.waitForURL(/\/challenges\/[0-9a-f-]{36}/);
 	await admin.getByLabel('Person').selectOption({ label: m.name });
-	await admin.getByRole('button', { name: /send invitation|invite/i }).click();
+	await admin.getByRole('button', { name: 'Send invitation' }).click();
 	await expect(admin.getByText(/Invitation sent/)).toBeVisible();
 
 	// The member accepts with one of their habits.
