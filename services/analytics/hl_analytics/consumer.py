@@ -164,9 +164,9 @@ def main() -> int:
         metrics,
         dlq_url=settings.analytics_dlq_url,
         max_receive_count=settings.max_receive_count,
-        # Real SQS counts every receive and redrives after maxReceiveCount: a failed projection (for example an
-        # event that arrives before the habit it belongs to) must wait before the next attempt. The local emulator
-        # does not enforce redrive, which is why visibility 0 went unnoticed until the first cloud run.
+        # Real SQS counts every receive and redrives after maxReceiveCount, so a failed projection
+        # (for example an event that arrives before its habit) must wait before the next attempt.
+        # The local emulator does not enforce redrive; visibility 0 went unnoticed until the cloud.
         visibility_timeout=30 if cloud else 0,
     )
     while True:
