@@ -21,7 +21,7 @@ def run_alembic_env(context: Any, schema: str) -> None:
     url = os.environ.get("HL_MIGRATOR_DB_URL")
     if not url:
         raise RuntimeError("HL_MIGRATOR_DB_URL is not set (run scripts/dev/migrate.ps1).")
-    engine = create_engine(url, connect_args={"connect_timeout": 5})
+    engine = create_engine(url, connect_args={"connect_timeout": 30})
     if (
         iam_auth_enabled()
     ):  # cloud mode only: the migrator role signs an RDS IAM token instead of using a password

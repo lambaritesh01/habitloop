@@ -47,7 +47,7 @@ data "aws_iam_policy_document" "dbinit_task" {
   }
   statement {
     actions   = ["rds-db:connect"]
-    resources = [for r in ["migrator", "svc_activity", "svc_scheduler"] : "arn:${local.partition}:rds-db:${var.region}:${local.account_id}:dbuser:${aws_db_instance.main.resource_id}/${r}"]
+    resources = [for r in ["habitloop_admin", "migrator", "svc_activity", "svc_scheduler"] : "arn:${local.partition}:rds-db:${var.region}:${local.account_id}:dbuser:${aws_db_instance.main.resource_id}/${r}"]
   }
 }
 

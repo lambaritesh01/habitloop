@@ -47,8 +47,10 @@ def to_iam_variant(sql: str) -> str:
             out.append(f"GRANT rds_iam TO {m.group(1)};")
             if m.group(1) == "migrator":
                 # The master user must be allowed to create schemas owned by `migrator` and to alter its default
-                # privileges. The role exists only after the creation block above, so the grant comes here.
-                out.append("GRANT migrator TO CURRENT_USER;")
+                # privileges. The role exists only after the creation block above, so the grant comes here. INHERIT FALSE is
+                # essential: with inheritance the master user would become a (transitive) member of `rds_iam` and could
+                # no longer log in with its password (found by the first real RDS run).
+                out.append("GRANT migrator TO CURRENT_USER WITH INHERIT FALSE, SET TRUE;")
             continue
         out.append(line)
     if sorted(granted) != sorted(APP_ROLES):
@@ -72,16 +74,30 @@ def main() -> int:  # pragma: no cover - needs a real RDS instance
     )
     root = Path(os.environ.get("HL_BOOTSTRAP_SQL", "/app/infra/db/bootstrap.sql"))
     sql = to_iam_variant(root.read_text(encoding="utf-8"))
-    with psycopg.connect(
-        host=host,
-        port=5432,
-        dbname="habitloop",
-        user=secret["username"],
-        password=secret["password"],
-        sslmode="require",
-        connect_timeout=10,
-        autocommit=True,
-    ) as conn:
+
+    def connect(password: str, ssl: str = "require") -> psycopg.Connection[tuple[object, ...]]:
+        return psycopg.connect(
+            host=host,
+            port=5432,
+            dbname="habitloop",
+            user=secret["username"],
+            password=password,
+            sslmode=ssl,
+            connect_timeout=30,
+            autocommit=True,
+        )
+
+    try:
+        conn = connect(secret["password"])
+    except psycopg.OperationalError as exc:
+        if "PAM authentication failed" not in str(exc):
+            raise
+        # An earlier run made the master user an `rds_iam` member: from then on it can only log in with an IAM token.
+        token = boto3.client("rds", region_name=region).generate_db_auth_token(
+            DBHostname=host, Port=5432, DBUsername=secret["username"], Region=region
+        )
+        conn = connect(token)
+    with conn:
         conn.execute(sql)  # type: ignore[arg-type,unused-ignore]
     print("rds bootstrap complete (roles use IAM authentication; no application password exists)")
     return 0
