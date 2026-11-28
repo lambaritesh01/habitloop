@@ -44,6 +44,12 @@ variable "image_tag" {
   type        = string
 }
 
+variable "pipeline_image_tag" {
+  description = "Optional separate tag of the pipeline image (db-init, seed, loops); empty = image_tag."
+  type        = string
+  default     = ""
+}
+
 variable "frontend_package_key" {
   description = "S3 key (in the artifact bucket) of the zip built by scripts/deploy/build_packages.py frontend."
   type        = string

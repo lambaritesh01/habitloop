@@ -32,6 +32,7 @@ from typing import Any
 from zoneinfo import ZoneInfo
 
 import httpx
+from habitloop_common.db_iam import attach_iam_auth, iam_auth_enabled
 from sqlalchemy import create_engine, text
 
 USER_API = os.environ.get("HL_USER_API", "http://127.0.0.1:8001/api/user/v1")
@@ -59,7 +60,10 @@ ENV = _local_env()
 
 
 def db_url(role: str, key: str) -> str:
-    return f"postgresql+psycopg://{role}:{ENV[key]}@{PG_HOST}:{PORT}/{os.environ.get('HL_DB_NAME', 'habitloop')}"
+    db = os.environ.get("HL_DB_NAME", "habitloop")
+    if iam_auth_enabled():  # cloud: no stored password, every connection signs an RDS IAM token
+        return f"postgresql+psycopg://{role}@{PG_HOST}:{PORT}/{db}"
+    return f"postgresql+psycopg://{role}:{ENV[key]}@{PG_HOST}:{PORT}/{db}"
 
 
 def main() -> int:
@@ -103,7 +107,9 @@ def main() -> int:
     from hl_activity.main import create_app as activity_app
     from hl_activity.maintenance import close_overdue, materialize_all
 
-    http = httpx.Client(timeout=30)
+    http = httpx.Client(
+        timeout=30, verify=os.environ.get("HL_API_CA") or True
+    )  # cloud: pinned project CA
 
     def login(e: str, p: str) -> tuple[dict[str, str], dict[str, Any]]:
         r = http.post(f"{USER_API}/auth/login", json={"email": e, "password": p})
@@ -121,6 +127,8 @@ def main() -> int:
     # uses. If the tenant is unknown to the database selected here, a seeder pointed at the wrong database would otherwise
     # write orphan rows there (this happened once in Phase 5), so refuse before writing anything.
     guard = create_engine(db_url("migrator", "HL_PW_MIGRATOR"))
+    if iam_auth_enabled():
+        attach_iam_auth(guard, region=os.environ.get("AWS_REGION", "us-east-1"))
     with guard.connect() as gc:
         known = gc.execute(text("SELECT 1 FROM users.tenants WHERE id = :t"), {"t": tenant}).first()
     guard.dispose()

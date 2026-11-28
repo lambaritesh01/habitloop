@@ -47,7 +47,7 @@ data "aws_iam_policy_document" "dbinit_task" {
   }
   statement {
     actions   = ["rds-db:connect"]
-    resources = ["arn:${local.partition}:rds-db:${var.region}:${local.account_id}:dbuser:${aws_db_instance.main.resource_id}/migrator"]
+    resources = [for r in ["migrator", "svc_activity", "svc_scheduler"] : "arn:${local.partition}:rds-db:${var.region}:${local.account_id}:dbuser:${aws_db_instance.main.resource_id}/${r}"]
   }
 }
 
@@ -73,7 +73,7 @@ resource "aws_ecs_task_definition" "dbinit" {
 
   container_definitions = jsonencode([{
     name                   = "db-init"
-    image                  = "${aws_ecr_repository.repo["pipeline"].repository_url}:${var.image_tag}"
+    image                  = "${aws_ecr_repository.repo["pipeline"].repository_url}:${local.pipeline_tag}"
     essential              = true
     readonlyRootFilesystem = true
     command = ["sh", "-c", join(" && ", [
@@ -95,6 +95,55 @@ resource "aws_ecs_task_definition" "dbinit" {
         awslogs-group         = aws_cloudwatch_log_group.dbinit.name
         awslogs-region        = var.region
         awslogs-stream-prefix = "db-init"
+      }
+    }
+  }])
+}
+
+# One-shot synthetic-history seeder for the cloud walkthrough (run with `aws ecs run-task`). It uses the same injected-clock
+# mechanism as locally: habits and logs are created ONLY through the public Activity API in process with an injected clock,
+# the user is authenticated through the public User API behind the ALB (pinned project CA), and the database role passwords
+# do not exist (IAM tokens). No recommendation is created here; the Recommendation Service derives it from the projection.
+resource "aws_ecs_task_definition" "seed" {
+  family                   = "${var.name}-seed"
+  requires_compatibilities = ["FARGATE"]
+  network_mode             = "awsvpc"
+  cpu                      = 512
+  memory                   = 1024
+  execution_role_arn       = aws_iam_role.dbinit_exec.arn
+  task_role_arn            = aws_iam_role.dbinit_task.arn
+
+  runtime_platform {
+    operating_system_family = "LINUX"
+    cpu_architecture        = "X86_64"
+  }
+
+  container_definitions = jsonencode([{
+    name                   = "seed"
+    image                  = "${aws_ecr_repository.repo["pipeline"].repository_url}:${local.pipeline_tag}"
+    essential              = true
+    readonlyRootFilesystem = false
+    command = ["sh", "-c", join(" && ", [
+      "printf '%s' \"$HL_BACKEND_CA_PEM\" > /tmp/ca.pem",
+      "HL_API_CA=/tmp/ca.pem python /app/scripts/dev/seed_history.py --habit-name \"$HL_SEED_HABIT\"",
+    ])]
+    environment = [
+      { name = "HL_ENV", value = "aws" },
+      { name = "HL_ALLOW_AWS_RUNTIME", value = "1" },
+      { name = "AWS_REGION", value = var.region },
+      { name = "HL_DB_IAM_AUTH", value = "1" },
+      { name = "HL_PG_HOST", value = aws_db_instance.main.address },
+      { name = "HL_PG_PORT", value = "5432" },
+      { name = "HL_USER_API", value = "${local.alb_base}/api/user/v1" },
+      { name = "HL_BACKEND_CA_PEM", value = tls_self_signed_cert.ca.cert_pem },
+      { name = "HL_SEED_HABIT", value = "Evening walk" },
+    ]
+    logConfiguration = {
+      logDriver = "awslogs"
+      options = {
+        awslogs-group         = aws_cloudwatch_log_group.dbinit.name
+        awslogs-region        = var.region
+        awslogs-stream-prefix = "seed"
       }
     }
   }])

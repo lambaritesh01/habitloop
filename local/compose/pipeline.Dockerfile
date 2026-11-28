@@ -9,8 +9,9 @@ COPY pyproject.toml uv.lock ./
 COPY libs libs
 COPY services services
 COPY scripts/deploy scripts/deploy
+COPY scripts/dev/seed_history.py scripts/dev/seed_history.py
 COPY infra/db infra/db
-RUN uv sync --frozen --no-dev --all-packages
+RUN uv sync --frozen --no-dev --all-packages && uv pip install --python /app/.venv/bin/python --no-cache "pytest>=8"  # the synthetic-history seeder uses the shared test helpers
 
 FROM python:3.14-slim
 RUN useradd --system --uid 10001 --no-create-home hl

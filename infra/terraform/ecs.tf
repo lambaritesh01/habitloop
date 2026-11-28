@@ -17,7 +17,8 @@ resource "aws_service_discovery_http_namespace" "main" {
 
 # Loops of the event pipeline and the occurrence scheduler: the same modules that run locally (scripts/dev/events.ps1).
 locals {
-  db_host = aws_db_instance.main.address
+  pipeline_tag = coalesce(var.pipeline_image_tag, var.image_tag)
+  db_host      = aws_db_instance.main.address
   db_url = { for r in ["user", "activity", "challenge", "integration", "recommendation", "relay", "scheduler", "challenge_worker", "integration_worker"] :
   r => "postgresql+psycopg://svc_${r}@${aws_db_instance.main.address}:5432/habitloop" }
 
@@ -157,7 +158,7 @@ resource "aws_ecs_task_definition" "workload" {
   container_definitions = jsonencode([merge(
     {
       name                   = each.key
-      image                  = "${aws_ecr_repository.repo[each.value.repo].repository_url}:${var.image_tag}"
+      image                  = "${aws_ecr_repository.repo[each.value.repo].repository_url}:${each.value.repo == "pipeline" ? local.pipeline_tag : var.image_tag}"
       essential              = true
       readonlyRootFilesystem = true
       linuxParameters        = { initProcessEnabled = true }
