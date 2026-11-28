@@ -1,0 +1,91 @@
+# Known limitations and deferred validation
+
+## Not implemented (by design in this phase)
+* Product features beyond the six backend services and the Phase 4 frontend (all implemented locally); see FRONTEND.md for what the frontend does and does not verify.
+  Tenant isolation is demonstrated for User, Activity, Challenge, Integration, Analytics and Recommendation data (Recommendation: forced RLS on tenant AND user, tested as the runtime role).
+* Recommendation Service gaps: not validated on AWS; R3 is effectively "add the last missing weekday" (six DONE in seven days needs a six-day schedule); staleness of a listed ACTIVE proposal is
+  detected lazily (generate/accept), there is no event consumer or scheduler; recovery of an ambiguous acceptance needs the user's authenticated retry (no stored credentials, no background
+  reconciler); evidence is a snapshot (validity = source schedule version + 14 days); events older than the Phase 3E contract need an operator rebuild (reported as DATA_INCOMPLETE); the wearable path
+  is exercised by the native demo, not by a Recommendation integration test; cohort minimum size 3 is a disclosure heuristic, not an anonymity guarantee.
+* The EventBridge/Lambda/SQS pipeline in AWS. The outbox relays and the Lambda handler run only **locally** (Postgres inbox, in-process handler,
+  JSON-lines consumer file); the EventBridge adapter is application code tested with SDK stubs and an in-process emulator. Nothing proves EventBridge,
+  SQS, Lambda, retries, DLQs, IAM, RDS IAM authentication or VPC behaviour. The default EventBridge target retry numbers and Lambda
+  async-invocation retry behaviour were not re-verified from official documentation in this session.
+* Challenge Service gaps by design: lifecycle events exist only as outbox rows delivered to a local file (no Analytics consumer yet); no habit re-link after joining;
+  no rejoin after leaving; the participant's time zone is snapshotted at join, so a later zone change of the habit does not move
+  the freeze instant; the challenge `phase` is indicative (UTC date); invitations are bound to a user id, not an e-mail address,
+  and only for the owning tenant; no community-scoped challenge visibility; no pagination beyond a limit of 100;
+  finalisation uses the Activity **delivery watermark** (exact for committed rows; a transaction that has begun but not yet written holds no id and
+  is a documented residual race handled by reconciliation); under constant overlapping write load finalisation is delayed, never early; a dead-lettered
+  event inside a participation's window blocks its finalisation until an operator replays it.
+* The Activity events consumed by Challenge must keep `occurred_at` equal to the state-change commit time; Challenge relies on it
+  for freeze eligibility.
+* Integration Service gaps by design: one simulated partner (`habitloop-connect`, one metric `activity.recorded`); no signing-secret rotation endpoint
+  (`key_version` exists), no per-IP rate limiting, no pagination beyond a limit of 100; operator replay is a CLI using the worker role, not an authorised
+  admin API; the connection snapshot of the habit's unit/target is not refreshed when the habit changes; one active connection per partner and user.
+* The worker and relay are single processes without leader election; concurrent instances are safe (row locks, idempotent inbox) but
+  not load-balanced.
+* Activity Service gaps by design: the scheduled occurrence job exists only as a local stand-in
+  (`hl_activity.maintenance`, `scheduler.ps1`), not as a deployed Lambda; the maintenance functions are
+  executable only by the dedicated `svc_scheduler` role since Phase 3C; integration-sourced logs (`source = INTEGRATION`) are modelled but have
+  no endpoint; no habit deletion and no target change after creation; habits and occurrences are not
+  paginated beyond date ranges; the horizon is a fixed 14 days; a schedule edit that changes the time
+  zone can leave a gap of under a day with no occurrence; habits are private to their owner (no
+  coach/administrator view); quantities are recorded but credit is binary.
+* Activity trust boundary: row-level security and the function API limit bugs and injection; a party
+  holding the `svc_activity` credentials can set any tenant context.
+* Real DynamoDB/SQS: the projection, queue and consumer run only against a local emulator (moto). Unverified there: TTL expiry, throttling and capacity, transaction conflict timing, GSI
+  propagation, SQS visibility/redrive and IAM. DynamoDB has no row-level security: analytics isolation is application logic plus key construction (a compromised service credential could read any partition).
+* Analytics gaps by design: only closed occurrences are projected (OPEN days emit no event, so there is no 'today's open occurrences' view); no aliases or names in analytics (not in any event: cohort top streaks are
+  anonymous ranks, challenge leaderboards rank + progress); tenant cohorts only (communities are not in the events); minimum cohort size 3 is an assumption; facts have no TTL/retention policy; summaries refresh on read or by
+  the operator sweep (no scheduler yet); the habit's current time zone follows the latest effective schedule version; events written before the Phase 3E contract extension lack the schedule version/zone and need a
+  rebuild; a rebuilt Challenge `entity_version` can exceed the last live one (identical values).
+* Frontend (Phase 4): implemented and verified at unit and HTTP level only. **Not verified in a browser:** rendering, Lit hydration, accessibility, responsive layout, JavaScript-enabled behaviour and
+  the JavaScript-disabled behaviour in a real browser (Playwright specs written, never executed). Sessions are server-managed HttpOnly cookies carrying the 15-minute access token (no refresh tokens: users sign in again). Challenge leaderboard aliases
+  are the Challenge Service's snapshot of the display name. See docs/FRONTEND.md section 9.
+* User Service gaps by design: no refresh tokens (access tokens last 15 minutes), no email
+  verification, password reset, invitation revocation, member deactivation or role-change endpoints,
+  no per-IP rate limiting (only per-account lockout), and no tenant-rename/profile-update endpoints.
+  Invitation links are shared manually by the administrator (no email delivery).
+* Argon2 parameters are the library defaults (64 MiB, t=3, p=4); they must be tuned for the 0.25 vCPU
+  production task size.
+* Infrastructure as code and any AWS deployment.
+
+## Not yet executed / validated
+* **Docker builds and Docker Compose runtime.** The Dockerfiles, Compose file and nginx config were
+  written without a container runtime and only checked statically. Image tags are unverified.
+* **Playwright end-to-end tests.** The runner is installed but no browser was downloaded; the spec in
+  `frontend/e2e` has never run.
+* **CI.** No GitHub Actions workflow exists or has run.
+
+## Behaviours to be aware of
+* A schedule edit removes old-zone OPEN days that would overlap the new first day. An OPEN occurrence that
+  already has a log is never removed, so such an edit could be refused by the overlap trigger and surface
+  as a dependency error. That needs a log on a not-yet-closed future day, which the logging rules do not
+  normally allow.
+* Prerendered pages are served as static files and bypass `hooks.server.ts`; in the planned hybrid
+  deployment their security headers must come from the CDN's response-headers policy.
+* SvelteKit content-negotiates form-action responses: a client sending `Accept: */*` receives JSON,
+  browsers (and no-JavaScript form posts) receive the page.
+* `node_modules` and the Python virtual environment live outside the repository on purpose; a plain
+  `npm install` inside `frontend/` would recreate `node_modules` inside the working tree - use
+  `scripts/dev/frontend.ps1 install`.
+* One full-suite integration run failed once without a reproducible cause immediately after a
+  test-fixture fix (a later run and three consecutive repeats passed).
+
+## Added in Phase 5
+
+* **Cohort privacy is a heuristic.** Tenant-only cohort, minimum size 3 (`HL_MIN_COHORT_SIZE`, an assumption not yet approved by the product owner): with three members, one member who colluded with another can infer the third member's value. Raising the default is a one-line change; do not lower it.
+* **Display names are public aliases** on public challenges (user-controlled, 2-30 characters, `@` not allowed). Users are told before joining; there is no separate alias.
+* No per-IP rate limiting; account existence is observable at registration; no access-token revocation within the 15-minute lifetime; the session cookie has no `__Host-` prefix; the local gateway exposes `/docs`. Throttling and header policy belong to the cloud edge (WAF/CloudFront).
+* Partner signing secrets are derived from one master key (HMAC of connection id and key version); nothing is stored per connection, so one-time display is a policy, and the master key must be held in a secrets manager in the cloud.
+* The six failures seen once in Phase 4 were never identified (see the Phase 5 report); they did not recur after test isolation, but the cause is unproven.
+* Two stacks cannot run at once (fixed ports and pid files). `stack.ps1 up -Native` and the demonstration stack are mutually exclusive.
+
+## Phase 6A (container and CI readiness, static only)
+
+* The Compose stack now also defines the migration job, the emulator-init job, the five pipeline loops and the occurrence scheduler, with explicit processing intervals (`HL_PIPELINE_INTERVAL`, `HL_SCHEDULER_INTERVAL`) and health-gated start order. **It has still never been built or run**: `tests/test_compose_static.py` proves internal consistency (role passwords vs `bootstrap.sql`, URLs vs the service registry, public key only on verifying services, loopback ports, no real AWS endpoints), not that containers start.
+* `.github/workflows/compose-e2e.yml` is a draft with a manual trigger only (`workflow_dispatch`). It has never run. Browser (Playwright) and accessibility checks have not executed anywhere; accessibility beyond roles/labels needs an additional package (not installed).
+* The injected-clock seeder (`scripts/dev/seed_history.py`) runs on Linux (role passwords from `HL_PW_*`, host from `HL_PG_HOST`); with Compose the scheduler container must be stopped around it (the Playwright helper does this when `HL_COMPOSE_FILE` is set).
+* The repository has no licence file yet (decision needed before any public release). `psycopg` is LGPL-3.0 (dynamic use), `certifi` MPL-2.0.
+* Cohort privacy rules are final (tenant-only, minimum three distinct users, insufficient-data below it, no filters, private habits owner-only); the collusion caveat with a minimum of three remains accepted and documented.
