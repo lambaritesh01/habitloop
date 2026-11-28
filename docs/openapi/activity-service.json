@@ -1,0 +1,1690 @@
+{
+  "components": {
+    "schemas": {
+      "HTTPValidationError": {
+        "properties": {
+          "detail": {
+            "items": {
+              "$ref": "#/components/schemas/ValidationError"
+            },
+            "title": "Detail",
+            "type": "array"
+          }
+        },
+        "title": "HTTPValidationError",
+        "type": "object"
+      },
+      "HabitCreate": {
+        "additionalProperties": false,
+        "examples": [
+          {
+            "description": "Easy 5 km",
+            "name": "Morning run",
+            "schedule": {
+              "frequency": "WEEKLY_DAYS",
+              "timezone": "Europe/Berlin",
+              "weekdays": [
+                1,
+                3,
+                5
+              ],
+              "window_end": "09:00",
+              "window_start": "06:00"
+            },
+            "target_value": "5",
+            "unit": "km"
+          }
+        ],
+        "properties": {
+          "description": {
+            "anyOf": [
+              {
+                "maxLength": 500,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Description"
+          },
+          "integration_metric": {
+            "anyOf": [
+              {
+                "enum": [
+                  "steps",
+                  "workout_minutes",
+                  "sleep_hours",
+                  "mindful_minutes"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Reserved for normalised wearable events (not used yet)",
+            "title": "Integration Metric"
+          },
+          "name": {
+            "maxLength": 80,
+            "minLength": 1,
+            "title": "Name",
+            "type": "string"
+          },
+          "schedule": {
+            "$ref": "#/components/schemas/ScheduleIn"
+          },
+          "target_value": {
+            "anyOf": [
+              {
+                "exclusiveMinimum": 0.0,
+                "maximum": 1000000.0,
+                "type": "number"
+              },
+              {
+                "type": "string"
+              }
+            ],
+            "default": "1",
+            "title": "Target Value"
+          },
+          "unit": {
+            "default": "times",
+            "maxLength": 20,
+            "minLength": 1,
+            "title": "Unit",
+            "type": "string"
+          }
+        },
+        "required": [
+          "name",
+          "schedule"
+        ],
+        "title": "HabitCreate",
+        "type": "object"
+      },
+      "HabitOut": {
+        "properties": {
+          "archived_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Archived At"
+          },
+          "created_at": {
+            "format": "date-time",
+            "title": "Created At",
+            "type": "string"
+          },
+          "description": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Description"
+          },
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "integration_metric": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Integration Metric"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "pending_schedule": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ScheduleVersionOut"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "A scheduled change that takes effect at the next local midnight"
+          },
+          "schedule": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ScheduleVersionOut"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The version in force now"
+          },
+          "status": {
+            "enum": [
+              "ACTIVE",
+              "ARCHIVED"
+            ],
+            "title": "Status",
+            "type": "string"
+          },
+          "target_value": {
+            "title": "Target Value",
+            "type": "string"
+          },
+          "unit": {
+            "title": "Unit",
+            "type": "string"
+          },
+          "updated_at": {
+            "format": "date-time",
+            "title": "Updated At",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "description",
+          "unit",
+          "target_value",
+          "integration_metric",
+          "status",
+          "created_at",
+          "updated_at",
+          "archived_at",
+          "schedule",
+          "pending_schedule"
+        ],
+        "title": "HabitOut",
+        "type": "object"
+      },
+      "HabitPatch": {
+        "additionalProperties": false,
+        "description": "Permitted updates. The target is fixed at creation so earned credit never changes.",
+        "properties": {
+          "description": {
+            "anyOf": [
+              {
+                "maxLength": 500,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Description"
+          },
+          "name": {
+            "anyOf": [
+              {
+                "maxLength": 80,
+                "minLength": 1,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Name"
+          },
+          "unit": {
+            "anyOf": [
+              {
+                "maxLength": 20,
+                "minLength": 1,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Unit"
+          }
+        },
+        "title": "HabitPatch",
+        "type": "object"
+      },
+      "LogCreate": {
+        "additionalProperties": false,
+        "examples": [
+          {
+            "logged_at": "2026-12-05T06:42:00+01:00",
+            "value": "5"
+          }
+        ],
+        "properties": {
+          "logged_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "When it happened (timezone required); defaults to now",
+            "title": "Logged At"
+          },
+          "note": {
+            "anyOf": [
+              {
+                "maxLength": 500,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Note"
+          },
+          "value": {
+            "anyOf": [
+              {
+                "exclusiveMinimum": 0.0,
+                "maximum": 1000000.0,
+                "type": "number"
+              },
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Quantity recorded; may be omitted only when the target is 1",
+            "title": "Value"
+          }
+        },
+        "title": "LogCreate",
+        "type": "object"
+      },
+      "LogOut": {
+        "properties": {
+          "event_time": {
+            "format": "date-time",
+            "title": "Event Time",
+            "type": "string"
+          },
+          "habit_id": {
+            "format": "uuid",
+            "title": "Habit Id",
+            "type": "string"
+          },
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "ingested_at": {
+            "format": "date-time",
+            "title": "Ingested At",
+            "type": "string"
+          },
+          "note": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Note"
+          },
+          "occurrence_id": {
+            "format": "uuid",
+            "title": "Occurrence Id",
+            "type": "string"
+          },
+          "source": {
+            "enum": [
+              "MANUAL",
+              "INTEGRATION"
+            ],
+            "title": "Source",
+            "type": "string"
+          },
+          "value": {
+            "title": "Value",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "habit_id",
+          "occurrence_id",
+          "source",
+          "value",
+          "event_time",
+          "ingested_at",
+          "note"
+        ],
+        "title": "LogOut",
+        "type": "object"
+      },
+      "LogResult": {
+        "properties": {
+          "duplicate": {
+            "description": "True when this Idempotency-Key was already processed",
+            "title": "Duplicate",
+            "type": "boolean"
+          },
+          "log": {
+            "$ref": "#/components/schemas/LogOut"
+          },
+          "occurrence": {
+            "$ref": "#/components/schemas/OccurrenceOut"
+          },
+          "transition": {
+            "enum": [
+              "NONE",
+              "COMPLETED",
+              "CORRECTED"
+            ],
+            "title": "Transition",
+            "type": "string"
+          }
+        },
+        "required": [
+          "log",
+          "occurrence",
+          "duplicate",
+          "transition"
+        ],
+        "title": "LogResult",
+        "type": "object"
+      },
+      "MissedResult": {
+        "properties": {
+          "changed": {
+            "title": "Changed",
+            "type": "boolean"
+          },
+          "occurrence": {
+            "$ref": "#/components/schemas/OccurrenceOut"
+          }
+        },
+        "required": [
+          "occurrence",
+          "changed"
+        ],
+        "title": "MissedResult",
+        "type": "object"
+      },
+      "OccurrenceOut": {
+        "properties": {
+          "closes_at": {
+            "format": "date-time",
+            "title": "Closes At",
+            "type": "string"
+          },
+          "completed_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Completed At"
+          },
+          "habit_id": {
+            "format": "uuid",
+            "title": "Habit Id",
+            "type": "string"
+          },
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "late": {
+            "title": "Late",
+            "type": "boolean"
+          },
+          "late_deadline": {
+            "format": "date-time",
+            "title": "Late Deadline",
+            "type": "string"
+          },
+          "local_date": {
+            "format": "date",
+            "title": "Local Date",
+            "type": "string"
+          },
+          "missed_reason": {
+            "anyOf": [
+              {
+                "enum": [
+                  "AUTO_CLOSED",
+                  "EXPLICIT"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Missed Reason"
+          },
+          "progress_value": {
+            "title": "Progress Value",
+            "type": "string"
+          },
+          "schedule_version_id": {
+            "format": "uuid",
+            "title": "Schedule Version Id",
+            "type": "string"
+          },
+          "state_version": {
+            "title": "State Version",
+            "type": "integer"
+          },
+          "status": {
+            "enum": [
+              "OPEN",
+              "DONE",
+              "MISSED"
+            ],
+            "title": "Status",
+            "type": "string"
+          },
+          "target_value": {
+            "title": "Target Value",
+            "type": "string"
+          },
+          "window_end_utc": {
+            "format": "date-time",
+            "title": "Window End Utc",
+            "type": "string"
+          },
+          "window_start_utc": {
+            "format": "date-time",
+            "title": "Window Start Utc",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "habit_id",
+          "schedule_version_id",
+          "local_date",
+          "window_start_utc",
+          "window_end_utc",
+          "closes_at",
+          "late_deadline",
+          "target_value",
+          "progress_value",
+          "status",
+          "missed_reason",
+          "late",
+          "completed_at",
+          "state_version"
+        ],
+        "title": "OccurrenceOut",
+        "type": "object"
+      },
+      "ScheduleIn": {
+        "additionalProperties": false,
+        "description": "DAILY (all seven weekdays) or WEEKLY_DAYS (one to six distinct ISO weekdays, 1 = Monday).",
+        "properties": {
+          "frequency": {
+            "enum": [
+              "DAILY",
+              "WEEKLY_DAYS"
+            ],
+            "title": "Frequency",
+            "type": "string"
+          },
+          "timezone": {
+            "description": "IANA time zone, e.g. Europe/Berlin",
+            "title": "Timezone",
+            "type": "string"
+          },
+          "weekdays": {
+            "anyOf": [
+              {
+                "items": {
+                  "type": "integer"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "ISO weekdays 1-7; required for WEEKLY_DAYS; omit for DAILY",
+            "title": "Weekdays"
+          },
+          "window_end": {
+            "default": "23:59:00",
+            "description": "Local time on the SAME day",
+            "format": "time",
+            "title": "Window End",
+            "type": "string"
+          },
+          "window_start": {
+            "default": "00:00:00",
+            "description": "Local time, e.g. 07:00",
+            "format": "time",
+            "title": "Window Start",
+            "type": "string"
+          }
+        },
+        "required": [
+          "frequency",
+          "timezone"
+        ],
+        "title": "ScheduleIn",
+        "type": "object"
+      },
+      "ScheduleVersionOut": {
+        "properties": {
+          "created_at": {
+            "format": "date-time",
+            "title": "Created At",
+            "type": "string"
+          },
+          "created_by_source": {
+            "default": "USER",
+            "enum": [
+              "USER",
+              "RECOMMENDATION"
+            ],
+            "title": "Created By Source",
+            "type": "string"
+          },
+          "effective_from": {
+            "format": "date",
+            "title": "Effective From",
+            "type": "string"
+          },
+          "effective_from_utc": {
+            "format": "date-time",
+            "title": "Effective From Utc",
+            "type": "string"
+          },
+          "frequency": {
+            "enum": [
+              "DAILY",
+              "WEEKLY_DAYS"
+            ],
+            "title": "Frequency",
+            "type": "string"
+          },
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "superseded": {
+            "title": "Superseded",
+            "type": "boolean"
+          },
+          "timezone": {
+            "title": "Timezone",
+            "type": "string"
+          },
+          "version_number": {
+            "title": "Version Number",
+            "type": "integer"
+          },
+          "weekdays": {
+            "items": {
+              "type": "integer"
+            },
+            "title": "Weekdays",
+            "type": "array"
+          },
+          "window_end": {
+            "format": "time",
+            "title": "Window End",
+            "type": "string"
+          },
+          "window_start": {
+            "format": "time",
+            "title": "Window Start",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "version_number",
+          "frequency",
+          "weekdays",
+          "window_start",
+          "window_end",
+          "timezone",
+          "effective_from",
+          "effective_from_utc",
+          "created_at",
+          "superseded"
+        ],
+        "title": "ScheduleVersionOut",
+        "type": "object"
+      },
+      "ValidationError": {
+        "properties": {
+          "ctx": {
+            "title": "Context",
+            "type": "object"
+          },
+          "input": {
+            "title": "Input"
+          },
+          "loc": {
+            "items": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "integer"
+                }
+              ]
+            },
+            "title": "Location",
+            "type": "array"
+          },
+          "msg": {
+            "title": "Message",
+            "type": "string"
+          },
+          "type": {
+            "title": "Error Type",
+            "type": "string"
+          }
+        },
+        "required": [
+          "loc",
+          "msg",
+          "type"
+        ],
+        "title": "ValidationError",
+        "type": "object"
+      }
+    },
+    "securitySchemes": {
+      "HTTPBearer": {
+        "description": "Access token issued by the User Service",
+        "scheme": "bearer",
+        "type": "http"
+      }
+    }
+  },
+  "info": {
+    "description": "Habit setup and schedule rules.",
+    "title": "HabitLoop Activity Service",
+    "version": "0.1.0"
+  },
+  "openapi": "3.1.0",
+  "paths": {
+    "/api/activity/health/live": {
+      "get": {
+        "operationId": "live_api_activity_health_live_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": {
+                    "type": "string"
+                  },
+                  "title": "Response Live Api Activity Health Live Get",
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "Liveness probe",
+        "tags": [
+          "health"
+        ]
+      }
+    },
+    "/api/activity/health/ready": {
+      "get": {
+        "operationId": "ready_api_activity_health_ready_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "Readiness probe (checks real dependencies)",
+        "tags": [
+          "health"
+        ]
+      }
+    },
+    "/api/activity/v1/habits": {
+      "get": {
+        "operationId": "list_habits_api_activity_v1_habits_get",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "status",
+            "required": false,
+            "schema": {
+              "default": "ACTIVE",
+              "enum": [
+                "ACTIVE",
+                "ARCHIVED",
+                "ALL"
+              ],
+              "title": "Status",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/HabitOut"
+                  },
+                  "title": "Response List Habits Api Activity V1 Habits Get",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "description": "Missing, invalid or expired access token"
+          },
+          "403": {
+            "description": "Tenant/user override attempt"
+          },
+          "404": {
+            "description": "Not found (also for another user's or tenant's resources)"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "List the caller's own habits",
+        "tags": [
+          "habits"
+        ]
+      },
+      "post": {
+        "operationId": "create_habit_api_activity_v1_habits_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/HabitCreate"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HabitOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "description": "Missing, invalid or expired access token"
+          },
+          "403": {
+            "description": "Tenant/user override attempt"
+          },
+          "404": {
+            "description": "Not found (also for another user's or tenant's resources)"
+          },
+          "422": {
+            "description": "Invalid habit, target or schedule"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Create a habit with its first schedule version",
+        "tags": [
+          "habits"
+        ]
+      }
+    },
+    "/api/activity/v1/habits/{habit_id}": {
+      "get": {
+        "operationId": "get_habit_api_activity_v1_habits__habit_id__get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "habit_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Habit Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HabitOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "description": "Missing, invalid or expired access token"
+          },
+          "403": {
+            "description": "Tenant/user override attempt"
+          },
+          "404": {
+            "description": "Not found (also for another user's or tenant's resources)"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Retrieve one of the caller's habits",
+        "tags": [
+          "habits"
+        ]
+      },
+      "patch": {
+        "operationId": "update_habit_api_activity_v1_habits__habit_id__patch",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "habit_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Habit Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/HabitPatch"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HabitOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "description": "Missing, invalid or expired access token"
+          },
+          "403": {
+            "description": "Tenant/user override attempt"
+          },
+          "404": {
+            "description": "Not found (also for another user's or tenant's resources)"
+          },
+          "409": {
+            "description": "Habit archived (HABIT_ARCHIVED)"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Update name, description or unit (the target is fixed at creation)",
+        "tags": [
+          "habits"
+        ]
+      }
+    },
+    "/api/activity/v1/habits/{habit_id}/archive": {
+      "post": {
+        "operationId": "archive_habit_api_activity_v1_habits__habit_id__archive_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "habit_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Habit Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HabitOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "description": "Missing, invalid or expired access token"
+          },
+          "403": {
+            "description": "Tenant/user override attempt"
+          },
+          "404": {
+            "description": "Not found (also for another user's or tenant's resources)"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Archive a habit (idempotent); closed occurrences and all logs are preserved",
+        "tags": [
+          "habits"
+        ]
+      }
+    },
+    "/api/activity/v1/habits/{habit_id}/logs": {
+      "get": {
+        "operationId": "list_logs_api_activity_v1_habits__habit_id__logs_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "habit_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Habit Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "before",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "format": "date-time",
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Before"
+            }
+          },
+          {
+            "in": "query",
+            "name": "limit",
+            "required": false,
+            "schema": {
+              "default": 50,
+              "maximum": 200,
+              "minimum": 1,
+              "title": "Limit",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/LogOut"
+                  },
+                  "title": "Response List Logs Api Activity V1 Habits  Habit Id  Logs Get",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "description": "Missing, invalid or expired access token"
+          },
+          "403": {
+            "description": "Tenant/user override attempt"
+          },
+          "404": {
+            "description": "Not found (also for another user's or tenant's resources)"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Activity history of a habit, newest first",
+        "tags": [
+          "logs"
+        ]
+      },
+      "post": {
+        "description": "The EVENT time (`logged_at`, default now) selects the occurrence; the server-side INGESTION time decides whether the 24-hour correction window after the occurrence's `closes_at` has passed. Reaching the target makes the occurrence DONE (no fractional credit); a log on a MISSED occurrence inside the window corrects it to DONE. Repeating a request with the same key returns the original result (200, duplicate=true); the same key with a different request is 409 IDEMPOTENCY_KEY_REUSED.",
+        "operationId": "log_activity_api_activity_v1_habits__habit_id__logs_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "habit_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Habit Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "header",
+            "name": "Idempotency-Key",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Idempotency-Key"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/LogCreate"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Duplicate of an earlier request; nothing changed"
+          },
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LogResult"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "400": {
+            "description": "Idempotency-Key missing or malformed"
+          },
+          "401": {
+            "description": "Missing, invalid or expired access token"
+          },
+          "403": {
+            "description": "Tenant/user override attempt"
+          },
+          "404": {
+            "description": "Not found (also for another user's or tenant's resources)"
+          },
+          "409": {
+            "description": "CORRECTION_WINDOW_CLOSED, IDEMPOTENCY_KEY_REUSED, HABIT_ARCHIVED"
+          },
+          "422": {
+            "description": "Validation, EVENT_IN_FUTURE or VALUE_INVALID"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Record activity manually (idempotent via the Idempotency-Key header)",
+        "tags": [
+          "logs"
+        ]
+      }
+    },
+    "/api/activity/v1/habits/{habit_id}/occurrences": {
+      "get": {
+        "operationId": "list_occurrences_api_activity_v1_habits__habit_id__occurrences_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "habit_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Habit Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "from",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "format": "date",
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "From"
+            }
+          },
+          {
+            "in": "query",
+            "name": "to",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "format": "date",
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "To"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/OccurrenceOut"
+                  },
+                  "title": "Response List Occurrences Api Activity V1 Habits  Habit Id  Occurrences Get",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "description": "Missing, invalid or expired access token"
+          },
+          "403": {
+            "description": "Tenant/user override attempt"
+          },
+          "404": {
+            "description": "Not found (also for another user's or tenant's resources)"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Scheduled occurrences between two local dates (default: 7 days back, 14 ahead)",
+        "tags": [
+          "occurrences"
+        ]
+      }
+    },
+    "/api/activity/v1/habits/{habit_id}/schedule": {
+      "patch": {
+        "description": "The boundary is the next local midnight of the time zone currently in force; the new version starts on the first local date of ITS zone beginning at or after that instant. Several edits before the boundary: the latest replaces earlier pending versions (kept in history, marked superseded). Today's occurrence and all history are untouched.",
+        "operationId": "change_schedule_api_activity_v1_habits__habit_id__schedule_patch",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "habit_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Habit Id",
+              "type": "string"
+            }
+          },
+          {
+            "description": "Optional atomic precondition: the highest live (including pending) version number the caller based this change on; a mismatch is 409 SCHEDULE_VERSION_CONFLICT",
+            "in": "header",
+            "name": "Expected-Schedule-Version",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "minimum": 1,
+                  "type": "integer"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Optional atomic precondition: the highest live (including pending) version number the caller based this change on; a mismatch is 409 SCHEDULE_VERSION_CONFLICT",
+              "title": "Expected-Schedule-Version"
+            }
+          },
+          {
+            "description": "Optional UUID. A repeat returns the version the first request created (response header Idempotent-Replay: true) instead of creating another",
+            "in": "header",
+            "name": "Idempotency-Key",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "format": "uuid",
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Optional UUID. A repeat returns the version the first request created (response header Idempotent-Replay: true) instead of creating another",
+              "title": "Idempotency-Key"
+            }
+          },
+          {
+            "in": "header",
+            "name": "X-Schedule-Source",
+            "required": false,
+            "schema": {
+              "default": "USER",
+              "enum": [
+                "USER",
+                "RECOMMENDATION"
+              ],
+              "title": "X-Schedule-Source",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ScheduleIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ScheduleVersionOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "description": "Missing, invalid or expired access token"
+          },
+          "403": {
+            "description": "Tenant/user override attempt"
+          },
+          "404": {
+            "description": "Not found (also for another user's or tenant's resources)"
+          },
+          "409": {
+            "description": "SCHEDULE_UNCHANGED, HABIT_ARCHIVED, SCHEDULE_VERSION_CONFLICT (the schedule changed since Expected-Schedule-Version) or OPERATION_ID_REUSED"
+          },
+          "422": {
+            "description": "Invalid schedule"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Create a new immutable schedule version effective at the next local midnight",
+        "tags": [
+          "schedule"
+        ]
+      }
+    },
+    "/api/activity/v1/habits/{habit_id}/schedule-versions": {
+      "get": {
+        "operationId": "list_versions_api_activity_v1_habits__habit_id__schedule_versions_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "habit_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Habit Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/ScheduleVersionOut"
+                  },
+                  "title": "Response List Versions Api Activity V1 Habits  Habit Id  Schedule Versions Get",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "description": "Missing, invalid or expired access token"
+          },
+          "403": {
+            "description": "Tenant/user override attempt"
+          },
+          "404": {
+            "description": "Not found (also for another user's or tenant's resources)"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Schedule history, including superseded versions",
+        "tags": [
+          "schedule"
+        ]
+      }
+    },
+    "/api/activity/v1/occurrences/today": {
+      "get": {
+        "operationId": "occurrences_today_api_activity_v1_occurrences_today_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/OccurrenceOut"
+                  },
+                  "title": "Response Occurrences Today Api Activity V1 Occurrences Today Get",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "description": "Missing, invalid or expired access token"
+          },
+          "403": {
+            "description": "Tenant/user override attempt"
+          },
+          "404": {
+            "description": "Not found (also for another user's or tenant's resources)"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Occurrences whose local day contains now",
+        "tags": [
+          "occurrences"
+        ]
+      }
+    },
+    "/api/activity/v1/occurrences/{occurrence_id}": {
+      "get": {
+        "operationId": "get_occurrence_api_activity_v1_occurrences__occurrence_id__get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "occurrence_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Occurrence Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OccurrenceOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "description": "Missing, invalid or expired access token"
+          },
+          "403": {
+            "description": "Tenant/user override attempt"
+          },
+          "404": {
+            "description": "Not found (also for another user's or tenant's resources)"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "One occurrence",
+        "tags": [
+          "occurrences"
+        ]
+      }
+    },
+    "/api/activity/v1/occurrences/{occurrence_id}/missed": {
+      "post": {
+        "description": "OPEN -> MISSED. A DONE occurrence can never be marked missed (409 ALREADY_DONE). A MISSED occurrence can still be corrected to DONE by a later eligible log.",
+        "operationId": "mark_missed_api_activity_v1_occurrences__occurrence_id__missed_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "occurrence_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Occurrence Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MissedResult"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "description": "Missing, invalid or expired access token"
+          },
+          "403": {
+            "description": "Tenant/user override attempt"
+          },
+          "404": {
+            "description": "Not found (also for another user's or tenant's resources)"
+          },
+          "409": {
+            "description": "ALREADY_DONE or OCCURRENCE_NOT_STARTED"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Explicitly mark an open occurrence missed (idempotent)",
+        "tags": [
+          "occurrences"
+        ]
+      }
+    }
+  },
+  "tags": [
+    {
+      "description": "Liveness and readiness probes.",
+      "name": "health"
+    }
+  ]
+}

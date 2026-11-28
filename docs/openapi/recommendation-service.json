@@ -1,0 +1,1168 @@
+{
+  "components": {
+    "schemas": {
+      "AcceptResult": {
+        "properties": {
+          "effective_from": {
+            "format": "date",
+            "title": "Effective From",
+            "type": "string"
+          },
+          "recommendation": {
+            "$ref": "#/components/schemas/RecommendationOut"
+          },
+          "replayed": {
+            "description": "True when Activity had already applied this acceptance",
+            "title": "Replayed",
+            "type": "boolean"
+          },
+          "schedule_version": {
+            "title": "Schedule Version",
+            "type": "integer"
+          },
+          "schedule_version_id": {
+            "format": "uuid",
+            "title": "Schedule Version Id",
+            "type": "string"
+          }
+        },
+        "required": [
+          "recommendation",
+          "schedule_version_id",
+          "schedule_version",
+          "effective_from",
+          "replayed"
+        ],
+        "title": "AcceptResult",
+        "type": "object"
+      },
+      "AnalyticsBasis": {
+        "properties": {
+          "dashboard_version": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Dashboard Version"
+          },
+          "summary_revision": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Summary Revision"
+          },
+          "summary_updated_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Summary Updated At"
+          }
+        },
+        "title": "AnalyticsBasis",
+        "type": "object"
+      },
+      "DismissRequest": {
+        "additionalProperties": false,
+        "properties": {
+          "reason": {
+            "anyOf": [
+              {
+                "maxLength": 200,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Reason"
+          }
+        },
+        "title": "DismissRequest",
+        "type": "object"
+      },
+      "GenerateRequest": {
+        "additionalProperties": false,
+        "properties": {
+          "habit_id": {
+            "format": "uuid",
+            "title": "Habit Id",
+            "type": "string"
+          }
+        },
+        "required": [
+          "habit_id"
+        ],
+        "title": "GenerateRequest",
+        "type": "object"
+      },
+      "GenerateResult": {
+        "properties": {
+          "message": {
+            "title": "Message",
+            "type": "string"
+          },
+          "needs": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Needs"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "observation_window": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ObservationWindow"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "outcome": {
+            "enum": [
+              "RECOMMENDED",
+              "EXISTING",
+              "INSUFFICIENT_HISTORY",
+              "NO_QUALIFYING_RECOMMENDATION",
+              "BLOCKED"
+            ],
+            "title": "Outcome",
+            "type": "string"
+          },
+          "reason": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "BLOCKED: PENDING_SCHEDULE_CHANGE | HABIT_ARCHIVED | ANALYTICS_BEHIND | DATA_INCOMPLETE | DISMISSED_COOLDOWN",
+            "title": "Reason"
+          },
+          "recommendation": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/RecommendationOut"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "superseded_recommendation_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Superseded Recommendation Id"
+          }
+        },
+        "required": [
+          "outcome",
+          "message"
+        ],
+        "title": "GenerateResult",
+        "type": "object"
+      },
+      "HTTPValidationError": {
+        "properties": {
+          "detail": {
+            "items": {
+              "$ref": "#/components/schemas/ValidationError"
+            },
+            "title": "Detail",
+            "type": "array"
+          }
+        },
+        "title": "HTTPValidationError",
+        "type": "object"
+      },
+      "HistoryEntry": {
+        "properties": {
+          "at": {
+            "format": "date-time",
+            "title": "At",
+            "type": "string"
+          },
+          "from_status": {
+            "anyOf": [
+              {
+                "enum": [
+                  "ACTIVE",
+                  "ACCEPTING",
+                  "ACCEPTED",
+                  "DISMISSED",
+                  "STALE",
+                  "EXPIRED"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "From Status"
+          },
+          "reason": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Reason"
+          },
+          "to_status": {
+            "enum": [
+              "ACTIVE",
+              "ACCEPTING",
+              "ACCEPTED",
+              "DISMISSED",
+              "STALE",
+              "EXPIRED"
+            ],
+            "title": "To Status",
+            "type": "string"
+          }
+        },
+        "required": [
+          "from_status",
+          "to_status",
+          "reason",
+          "at"
+        ],
+        "title": "HistoryEntry",
+        "type": "object"
+      },
+      "Needs": {
+        "properties": {
+          "closed_observed": {
+            "title": "Closed Observed",
+            "type": "integer"
+          },
+          "closed_required": {
+            "title": "Closed Required",
+            "type": "integer"
+          },
+          "done_observed": {
+            "title": "Done Observed",
+            "type": "integer"
+          },
+          "done_required": {
+            "title": "Done Required",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "closed_required",
+          "closed_observed",
+          "done_required",
+          "done_observed"
+        ],
+        "title": "Needs",
+        "type": "object"
+      },
+      "ObservationWindow": {
+        "properties": {
+          "as_of_date": {
+            "format": "date",
+            "title": "As Of Date",
+            "type": "string"
+          },
+          "from_date": {
+            "format": "date",
+            "title": "From Date",
+            "type": "string"
+          },
+          "to_date": {
+            "format": "date",
+            "title": "To Date",
+            "type": "string"
+          }
+        },
+        "required": [
+          "from_date",
+          "to_date",
+          "as_of_date"
+        ],
+        "title": "ObservationWindow",
+        "type": "object"
+      },
+      "RecommendationDetail": {
+        "properties": {
+          "accepted_schedule_version": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Accepted Schedule Version"
+          },
+          "algorithm_version": {
+            "title": "Algorithm Version",
+            "type": "string"
+          },
+          "analytics_basis": {
+            "$ref": "#/components/schemas/AnalyticsBasis"
+          },
+          "confidence": {
+            "description": "Ranking score used to pick one proposal per habit: min(1, closed/28) x (margin_pp/100 + 0.5). It can exceed 1 and is NOT a probability; do not show it as a percentage",
+            "title": "Confidence",
+            "type": "number"
+          },
+          "created_at": {
+            "format": "date-time",
+            "title": "Created At",
+            "type": "string"
+          },
+          "decided_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Decided At"
+          },
+          "dismiss_reason": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Dismiss Reason"
+          },
+          "effective_from": {
+            "anyOf": [
+              {
+                "format": "date",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Local date the accepted schedule starts (next local midnight)",
+            "title": "Effective From"
+          },
+          "evidence": {
+            "additionalProperties": true,
+            "description": "Observed counts and percentages behind the proposal",
+            "title": "Evidence",
+            "type": "object"
+          },
+          "expires_at": {
+            "format": "date-time",
+            "title": "Expires At",
+            "type": "string"
+          },
+          "explanation": {
+            "title": "Explanation",
+            "type": "string"
+          },
+          "habit_id": {
+            "format": "uuid",
+            "title": "Habit Id",
+            "type": "string"
+          },
+          "history": {
+            "items": {
+              "$ref": "#/components/schemas/HistoryEntry"
+            },
+            "title": "History",
+            "type": "array"
+          },
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "observation_window": {
+            "$ref": "#/components/schemas/ObservationWindow"
+          },
+          "original_schedule": {
+            "$ref": "#/components/schemas/ScheduleSnapshot"
+          },
+          "proposed_schedule": {
+            "$ref": "#/components/schemas/ScheduleSnapshot"
+          },
+          "rule": {
+            "enum": [
+              "R1",
+              "R2",
+              "R3"
+            ],
+            "title": "Rule",
+            "type": "string"
+          },
+          "source_schedule_version": {
+            "description": "The schedule version the proposal was computed on",
+            "title": "Source Schedule Version",
+            "type": "integer"
+          },
+          "stale_reason": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Stale Reason"
+          },
+          "status": {
+            "enum": [
+              "ACTIVE",
+              "ACCEPTING",
+              "ACCEPTED",
+              "DISMISSED",
+              "STALE",
+              "EXPIRED"
+            ],
+            "title": "Status",
+            "type": "string"
+          },
+          "type": {
+            "enum": [
+              "TIMING_SHIFT",
+              "FREQUENCY_REDUCTION",
+              "FREQUENCY_INCREASE"
+            ],
+            "title": "Type",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "habit_id",
+          "status",
+          "rule",
+          "type",
+          "algorithm_version",
+          "explanation",
+          "confidence",
+          "evidence",
+          "original_schedule",
+          "proposed_schedule",
+          "source_schedule_version",
+          "observation_window",
+          "analytics_basis",
+          "created_at",
+          "expires_at",
+          "decided_at",
+          "history"
+        ],
+        "title": "RecommendationDetail",
+        "type": "object"
+      },
+      "RecommendationOut": {
+        "properties": {
+          "accepted_schedule_version": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Accepted Schedule Version"
+          },
+          "algorithm_version": {
+            "title": "Algorithm Version",
+            "type": "string"
+          },
+          "analytics_basis": {
+            "$ref": "#/components/schemas/AnalyticsBasis"
+          },
+          "confidence": {
+            "description": "Ranking score used to pick one proposal per habit: min(1, closed/28) x (margin_pp/100 + 0.5). It can exceed 1 and is NOT a probability; do not show it as a percentage",
+            "title": "Confidence",
+            "type": "number"
+          },
+          "created_at": {
+            "format": "date-time",
+            "title": "Created At",
+            "type": "string"
+          },
+          "decided_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Decided At"
+          },
+          "dismiss_reason": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Dismiss Reason"
+          },
+          "effective_from": {
+            "anyOf": [
+              {
+                "format": "date",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Local date the accepted schedule starts (next local midnight)",
+            "title": "Effective From"
+          },
+          "evidence": {
+            "additionalProperties": true,
+            "description": "Observed counts and percentages behind the proposal",
+            "title": "Evidence",
+            "type": "object"
+          },
+          "expires_at": {
+            "format": "date-time",
+            "title": "Expires At",
+            "type": "string"
+          },
+          "explanation": {
+            "title": "Explanation",
+            "type": "string"
+          },
+          "habit_id": {
+            "format": "uuid",
+            "title": "Habit Id",
+            "type": "string"
+          },
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "observation_window": {
+            "$ref": "#/components/schemas/ObservationWindow"
+          },
+          "original_schedule": {
+            "$ref": "#/components/schemas/ScheduleSnapshot"
+          },
+          "proposed_schedule": {
+            "$ref": "#/components/schemas/ScheduleSnapshot"
+          },
+          "rule": {
+            "enum": [
+              "R1",
+              "R2",
+              "R3"
+            ],
+            "title": "Rule",
+            "type": "string"
+          },
+          "source_schedule_version": {
+            "description": "The schedule version the proposal was computed on",
+            "title": "Source Schedule Version",
+            "type": "integer"
+          },
+          "stale_reason": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Stale Reason"
+          },
+          "status": {
+            "enum": [
+              "ACTIVE",
+              "ACCEPTING",
+              "ACCEPTED",
+              "DISMISSED",
+              "STALE",
+              "EXPIRED"
+            ],
+            "title": "Status",
+            "type": "string"
+          },
+          "type": {
+            "enum": [
+              "TIMING_SHIFT",
+              "FREQUENCY_REDUCTION",
+              "FREQUENCY_INCREASE"
+            ],
+            "title": "Type",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "habit_id",
+          "status",
+          "rule",
+          "type",
+          "algorithm_version",
+          "explanation",
+          "confidence",
+          "evidence",
+          "original_schedule",
+          "proposed_schedule",
+          "source_schedule_version",
+          "observation_window",
+          "analytics_basis",
+          "created_at",
+          "expires_at",
+          "decided_at"
+        ],
+        "title": "RecommendationOut",
+        "type": "object"
+      },
+      "ScheduleSnapshot": {
+        "properties": {
+          "frequency": {
+            "enum": [
+              "DAILY",
+              "WEEKLY_DAYS"
+            ],
+            "title": "Frequency",
+            "type": "string"
+          },
+          "timezone": {
+            "title": "Timezone",
+            "type": "string"
+          },
+          "weekdays": {
+            "items": {
+              "type": "integer"
+            },
+            "title": "Weekdays",
+            "type": "array"
+          },
+          "window_end": {
+            "title": "Window End",
+            "type": "string"
+          },
+          "window_start": {
+            "title": "Window Start",
+            "type": "string"
+          }
+        },
+        "required": [
+          "frequency",
+          "weekdays",
+          "window_start",
+          "window_end",
+          "timezone"
+        ],
+        "title": "ScheduleSnapshot",
+        "type": "object"
+      },
+      "ValidationError": {
+        "properties": {
+          "ctx": {
+            "title": "Context",
+            "type": "object"
+          },
+          "input": {
+            "title": "Input"
+          },
+          "loc": {
+            "items": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "integer"
+                }
+              ]
+            },
+            "title": "Location",
+            "type": "array"
+          },
+          "msg": {
+            "title": "Message",
+            "type": "string"
+          },
+          "type": {
+            "title": "Error Type",
+            "type": "string"
+          }
+        },
+        "required": [
+          "loc",
+          "msg",
+          "type"
+        ],
+        "title": "ValidationError",
+        "type": "object"
+      }
+    },
+    "securitySchemes": {
+      "HTTPBearer": {
+        "description": "Access token issued by the User Service",
+        "scheme": "bearer",
+        "type": "http"
+      }
+    }
+  },
+  "info": {
+    "description": "Frequency and timing optimization.",
+    "title": "HabitLoop Recommendation Service",
+    "version": "0.1.0"
+  },
+  "openapi": "3.1.0",
+  "paths": {
+    "/api/recommendation/health/live": {
+      "get": {
+        "operationId": "live_api_recommendation_health_live_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": {
+                    "type": "string"
+                  },
+                  "title": "Response Live Api Recommendation Health Live Get",
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "Liveness probe",
+        "tags": [
+          "health"
+        ]
+      }
+    },
+    "/api/recommendation/health/ready": {
+      "get": {
+        "operationId": "ready_api_recommendation_health_ready_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "Readiness probe (checks real dependencies)",
+        "tags": [
+          "health"
+        ]
+      }
+    },
+    "/api/recommendation/v1/recommendations": {
+      "get": {
+        "operationId": "list_recommendations_api_recommendation_v1_recommendations_get",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "status",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "enum": [
+                    "ACTIVE",
+                    "ACCEPTING",
+                    "ACCEPTED",
+                    "DISMISSED",
+                    "STALE",
+                    "EXPIRED"
+                  ],
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Status"
+            }
+          },
+          {
+            "in": "query",
+            "name": "habit_id",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "format": "uuid",
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Habit Id"
+            }
+          },
+          {
+            "in": "query",
+            "name": "limit",
+            "required": false,
+            "schema": {
+              "default": 50,
+              "maximum": 100,
+              "minimum": 1,
+              "title": "Limit",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/RecommendationOut"
+                  },
+                  "title": "Response List Recommendations Api Recommendation V1 Recommendations Get",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "description": "Missing, invalid or expired access token"
+          },
+          "403": {
+            "description": "Tenant/user override attempt"
+          },
+          "404": {
+            "description": "Not found (also for another user's recommendation)"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Your recommendations, newest first (all statuses: this is also the history)",
+        "tags": [
+          "recommendations"
+        ]
+      }
+    },
+    "/api/recommendation/v1/recommendations/generate": {
+      "post": {
+        "description": "Always 200 with an `outcome`: RECOMMENDED (new), EXISTING (the identical proposal is already active), INSUFFICIENT_HISTORY (needs 14 closed and 8 completed occurrences under the current schedule), NO_QUALIFYING_RECOMMENDATION, or BLOCKED (reason: PENDING_SCHEDULE_CHANGE, HABIT_ARCHIVED, ANALYTICS_BEHIND, DATA_INCOMPLETE, DISMISSED_COOLDOWN). Failures are problem+json, never an outcome.",
+        "operationId": "generate_api_recommendation_v1_recommendations_generate_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/GenerateRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/GenerateResult"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "description": "Missing, invalid or expired access token"
+          },
+          "403": {
+            "description": "Tenant/user override attempt"
+          },
+          "404": {
+            "description": "Not found (also for another user's recommendation)"
+          },
+          "409": {
+            "description": "ACCEPTANCE_IN_PROGRESS"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          },
+          "503": {
+            "description": "UPSTREAM_UNAVAILABLE / NOT_CONFIGURED: retry the same request"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Evaluate the approved rules for one habit (idempotent; creates at most one active proposal)",
+        "tags": [
+          "recommendations"
+        ]
+      }
+    },
+    "/api/recommendation/v1/recommendations/{recommendation_id}": {
+      "get": {
+        "operationId": "get_recommendation_api_recommendation_v1_recommendations__recommendation_id__get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "recommendation_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Recommendation Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RecommendationDetail"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "description": "Missing, invalid or expired access token"
+          },
+          "403": {
+            "description": "Tenant/user override attempt"
+          },
+          "404": {
+            "description": "Not found (also for another user's recommendation)"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "One recommendation with its status history",
+        "tags": [
+          "recommendations"
+        ]
+      }
+    },
+    "/api/recommendation/v1/recommendations/{recommendation_id}/accept": {
+      "post": {
+        "description": "Creates exactly one immutable schedule version effective at the next local midnight. A repeat returns the same version. If a previous attempt ended ambiguously (status ACCEPTING) this call completes it. 409 STALE_RECOMMENDATION when the schedule changed, the proposal expired or was replaced.",
+        "operationId": "accept_api_recommendation_v1_recommendations__recommendation_id__accept_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "recommendation_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Recommendation Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AcceptResult"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "description": "Missing, invalid or expired access token"
+          },
+          "403": {
+            "description": "Tenant/user override attempt"
+          },
+          "404": {
+            "description": "Not found (also for another user's recommendation)"
+          },
+          "409": {
+            "description": "STALE_RECOMMENDATION or RECOMMENDATION_DISMISSED"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          },
+          "503": {
+            "description": "UPSTREAM_UNAVAILABLE / NOT_CONFIGURED: retry the same request"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Apply the proposal as a new schedule version through Activity (idempotent; safe to retry)",
+        "tags": [
+          "recommendations"
+        ]
+      }
+    },
+    "/api/recommendation/v1/recommendations/{recommendation_id}/dismiss": {
+      "post": {
+        "operationId": "dismiss_api_recommendation_v1_recommendations__recommendation_id__dismiss_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "recommendation_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Recommendation Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/DismissRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RecommendationOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "description": "Missing, invalid or expired access token"
+          },
+          "403": {
+            "description": "Tenant/user override attempt"
+          },
+          "404": {
+            "description": "Not found (also for another user's recommendation)"
+          },
+          "409": {
+            "description": "ACCEPTANCE_IN_PROGRESS, ALREADY_ACCEPTED or STALE_RECOMMENDATION"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Dismiss an active recommendation (the identical proposal is not re-offered for 14 days)",
+        "tags": [
+          "recommendations"
+        ]
+      }
+    }
+  },
+  "tags": [
+    {
+      "description": "Liveness and readiness probes.",
+      "name": "health"
+    }
+  ]
+}

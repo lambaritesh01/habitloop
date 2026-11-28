@@ -1,0 +1,2104 @@
+{
+  "components": {
+    "schemas": {
+      "ChallengeCreate": {
+        "additionalProperties": false,
+        "examples": [
+          {
+            "description": "Do your habit on at least 20 of 30 days",
+            "ends_on": "2026-12-30",
+            "name": "30 days of movement",
+            "starts_on": "2026-12-01",
+            "target_value": 20,
+            "visibility": "PUBLIC"
+          }
+        ],
+        "properties": {
+          "community_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Community Id"
+          },
+          "description": {
+            "anyOf": [
+              {
+                "maxLength": 1000,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Description"
+          },
+          "ends_on": {
+            "format": "date",
+            "title": "Ends On",
+            "type": "string"
+          },
+          "name": {
+            "maxLength": 80,
+            "minLength": 3,
+            "title": "Name",
+            "type": "string"
+          },
+          "starts_on": {
+            "format": "date",
+            "title": "Starts On",
+            "type": "string"
+          },
+          "target_value": {
+            "description": "number of DONE occurrences to reach",
+            "maximum": 1000.0,
+            "minimum": 1.0,
+            "title": "Target Value",
+            "type": "integer"
+          },
+          "visibility": {
+            "enum": [
+              "PUBLIC",
+              "PRIVATE"
+            ],
+            "title": "Visibility",
+            "type": "string"
+          }
+        },
+        "required": [
+          "name",
+          "visibility",
+          "target_value",
+          "starts_on",
+          "ends_on"
+        ],
+        "title": "ChallengeCreate",
+        "type": "object"
+      },
+      "ChallengeOut": {
+        "examples": [
+          {
+            "can_manage": false,
+            "description": "Do your habit on at least 20 of 30 days",
+            "ends_on": "2026-12-30",
+            "id": "22222222-2222-4222-8222-222222222222",
+            "my_participation_status": "ACTIVE",
+            "name": "30 days of movement",
+            "participant_count": 12,
+            "phase": "RUNNING",
+            "starts_on": "2026-12-01",
+            "status": "ACTIVE",
+            "target_type": "COMPLETIONS",
+            "target_value": 20,
+            "visibility": "PUBLIC"
+          }
+        ],
+        "properties": {
+          "can_manage": {
+            "title": "Can Manage",
+            "type": "boolean"
+          },
+          "community_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Community Id"
+          },
+          "description": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Description"
+          },
+          "ends_on": {
+            "format": "date",
+            "title": "Ends On",
+            "type": "string"
+          },
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "my_invitation_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "My Invitation Id"
+          },
+          "my_participation_status": {
+            "anyOf": [
+              {
+                "enum": [
+                  "ACTIVE",
+                  "COMPLETED",
+                  "LEFT"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "My Participation Status"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "participant_count": {
+            "title": "Participant Count",
+            "type": "integer"
+          },
+          "phase": {
+            "description": "Indicative (UTC date); eligibility uses each participant's own zone.",
+            "enum": [
+              "UPCOMING",
+              "RUNNING",
+              "ENDED",
+              "CANCELLED"
+            ],
+            "title": "Phase",
+            "type": "string"
+          },
+          "starts_on": {
+            "format": "date",
+            "title": "Starts On",
+            "type": "string"
+          },
+          "status": {
+            "enum": [
+              "ACTIVE",
+              "CANCELLED"
+            ],
+            "title": "Status",
+            "type": "string"
+          },
+          "target_type": {
+            "const": "COMPLETIONS",
+            "title": "Target Type",
+            "type": "string"
+          },
+          "target_value": {
+            "title": "Target Value",
+            "type": "integer"
+          },
+          "visibility": {
+            "enum": [
+              "PUBLIC",
+              "PRIVATE"
+            ],
+            "title": "Visibility",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "description",
+          "visibility",
+          "target_type",
+          "target_value",
+          "starts_on",
+          "ends_on",
+          "status",
+          "phase",
+          "participant_count",
+          "community_id",
+          "can_manage",
+          "my_participation_status",
+          "my_invitation_id"
+        ],
+        "title": "ChallengeOut",
+        "type": "object"
+      },
+      "ChallengePatch": {
+        "additionalProperties": false,
+        "description": "Name and description may always change.\n\nThe rules (target, dates, visibility, community) may change only while nobody has joined;\nafterwards the request is refused with 409 CHALLENGE_LOCKED.",
+        "properties": {
+          "community_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Community Id"
+          },
+          "description": {
+            "anyOf": [
+              {
+                "maxLength": 1000,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Description"
+          },
+          "ends_on": {
+            "anyOf": [
+              {
+                "format": "date",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Ends On"
+          },
+          "name": {
+            "anyOf": [
+              {
+                "maxLength": 80,
+                "minLength": 3,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Name"
+          },
+          "starts_on": {
+            "anyOf": [
+              {
+                "format": "date",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Starts On"
+          },
+          "target_value": {
+            "anyOf": [
+              {
+                "maximum": 1000.0,
+                "minimum": 1.0,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Target Value"
+          },
+          "visibility": {
+            "anyOf": [
+              {
+                "enum": [
+                  "PUBLIC",
+                  "PRIVATE"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Visibility"
+          }
+        },
+        "title": "ChallengePatch",
+        "type": "object"
+      },
+      "CommunityCreate": {
+        "additionalProperties": false,
+        "examples": [
+          {
+            "description": "Early birds",
+            "name": "Morning Runners"
+          }
+        ],
+        "properties": {
+          "description": {
+            "anyOf": [
+              {
+                "maxLength": 500,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Description"
+          },
+          "name": {
+            "maxLength": 80,
+            "minLength": 2,
+            "title": "Name",
+            "type": "string"
+          }
+        },
+        "required": [
+          "name"
+        ],
+        "title": "CommunityCreate",
+        "type": "object"
+      },
+      "CommunityOut": {
+        "properties": {
+          "created_at": {
+            "format": "date-time",
+            "title": "Created At",
+            "type": "string"
+          },
+          "description": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Description"
+          },
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "is_member": {
+            "title": "Is Member",
+            "type": "boolean"
+          },
+          "member_count": {
+            "title": "Member Count",
+            "type": "integer"
+          },
+          "my_role": {
+            "anyOf": [
+              {
+                "enum": [
+                  "OWNER",
+                  "MEMBER"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "My Role"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "description",
+          "member_count",
+          "is_member",
+          "my_role",
+          "created_at"
+        ],
+        "title": "CommunityOut",
+        "type": "object"
+      },
+      "HTTPValidationError": {
+        "properties": {
+          "detail": {
+            "items": {
+              "$ref": "#/components/schemas/ValidationError"
+            },
+            "title": "Detail",
+            "type": "array"
+          }
+        },
+        "title": "HTTPValidationError",
+        "type": "object"
+      },
+      "InvitationCreate": {
+        "additionalProperties": false,
+        "properties": {
+          "invitee_user_id": {
+            "format": "uuid",
+            "title": "Invitee User Id",
+            "type": "string"
+          }
+        },
+        "required": [
+          "invitee_user_id"
+        ],
+        "title": "InvitationCreate",
+        "type": "object"
+      },
+      "InvitationCreated": {
+        "properties": {
+          "challenge_id": {
+            "format": "uuid",
+            "title": "Challenge Id",
+            "type": "string"
+          },
+          "expires_at": {
+            "format": "date-time",
+            "title": "Expires At",
+            "type": "string"
+          },
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "challenge_id",
+          "expires_at"
+        ],
+        "title": "InvitationCreated",
+        "type": "object"
+      },
+      "InvitationDecision": {
+        "properties": {
+          "participation_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Participation Id"
+          },
+          "result": {
+            "enum": [
+              "ACCEPTED",
+              "DECLINED"
+            ],
+            "title": "Result",
+            "type": "string"
+          }
+        },
+        "required": [
+          "result",
+          "participation_id"
+        ],
+        "title": "InvitationDecision",
+        "type": "object"
+      },
+      "InvitationOut": {
+        "properties": {
+          "challenge_id": {
+            "format": "uuid",
+            "title": "Challenge Id",
+            "type": "string"
+          },
+          "challenge_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Challenge Name"
+          },
+          "created_at": {
+            "format": "date-time",
+            "title": "Created At",
+            "type": "string"
+          },
+          "expires_at": {
+            "format": "date-time",
+            "title": "Expires At",
+            "type": "string"
+          },
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "status": {
+            "enum": [
+              "PENDING",
+              "ACCEPTED",
+              "DECLINED",
+              "EXPIRED"
+            ],
+            "title": "Status",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "challenge_id",
+          "challenge_name",
+          "status",
+          "created_at",
+          "expires_at"
+        ],
+        "title": "InvitationOut",
+        "type": "object"
+      },
+      "JoinRequest": {
+        "additionalProperties": false,
+        "examples": [
+          {
+            "habit_id": "11111111-1111-4111-8111-111111111111"
+          }
+        ],
+        "properties": {
+          "habit_id": {
+            "format": "uuid",
+            "title": "Habit Id",
+            "type": "string"
+          }
+        },
+        "required": [
+          "habit_id"
+        ],
+        "title": "JoinRequest",
+        "type": "object"
+      },
+      "LeaderboardEntry": {
+        "description": "The ONLY participant data visible to other users: alias, progress and rank.",
+        "examples": [
+          {
+            "alias": "Ada",
+            "is_me": false,
+            "progress": 7,
+            "rank": 1
+          }
+        ],
+        "properties": {
+          "alias": {
+            "title": "Alias",
+            "type": "string"
+          },
+          "is_me": {
+            "title": "Is Me",
+            "type": "boolean"
+          },
+          "progress": {
+            "title": "Progress",
+            "type": "integer"
+          },
+          "rank": {
+            "title": "Rank",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "rank",
+          "alias",
+          "progress",
+          "is_me"
+        ],
+        "title": "LeaderboardEntry",
+        "type": "object"
+      },
+      "LedgerEntryOut": {
+        "properties": {
+          "counted": {
+            "title": "Counted",
+            "type": "boolean"
+          },
+          "local_date": {
+            "format": "date",
+            "title": "Local Date",
+            "type": "string"
+          },
+          "reason": {
+            "enum": [
+              "COUNTED",
+              "BEFORE_JOIN",
+              "NOT_DONE"
+            ],
+            "title": "Reason",
+            "type": "string"
+          },
+          "state_version": {
+            "title": "State Version",
+            "type": "integer"
+          },
+          "status": {
+            "enum": [
+              "DONE",
+              "MISSED"
+            ],
+            "title": "Status",
+            "type": "string"
+          }
+        },
+        "required": [
+          "local_date",
+          "counted",
+          "reason",
+          "status",
+          "state_version"
+        ],
+        "title": "LedgerEntryOut",
+        "type": "object"
+      },
+      "MemberOut": {
+        "properties": {
+          "joined_at": {
+            "format": "date-time",
+            "title": "Joined At",
+            "type": "string"
+          },
+          "role": {
+            "enum": [
+              "OWNER",
+              "MEMBER"
+            ],
+            "title": "Role",
+            "type": "string"
+          },
+          "user_id": {
+            "format": "uuid",
+            "title": "User Id",
+            "type": "string"
+          }
+        },
+        "required": [
+          "user_id",
+          "role",
+          "joined_at"
+        ],
+        "title": "MemberOut",
+        "type": "object"
+      },
+      "ProgressOut": {
+        "examples": [
+          {
+            "challenge_id": "22222222-2222-4222-8222-222222222222",
+            "entries": [
+              {
+                "counted": true,
+                "local_date": "2026-12-02",
+                "reason": "COUNTED",
+                "state_version": 2,
+                "status": "DONE"
+              }
+            ],
+            "finalized": false,
+            "freeze_at": "2026-12-31T23:00:00Z",
+            "habit_id": "11111111-1111-4111-8111-111111111111",
+            "joined_at": "2026-12-01T09:00:00Z",
+            "participation_id": "33333333-3333-4333-8333-333333333333",
+            "progress": 1,
+            "status": "ACTIVE",
+            "target_value": 20
+          }
+        ],
+        "properties": {
+          "challenge_id": {
+            "format": "uuid",
+            "title": "Challenge Id",
+            "type": "string"
+          },
+          "completed_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Completed At"
+          },
+          "entries": {
+            "items": {
+              "$ref": "#/components/schemas/LedgerEntryOut"
+            },
+            "title": "Entries",
+            "type": "array"
+          },
+          "finalized": {
+            "title": "Finalized",
+            "type": "boolean"
+          },
+          "freeze_at": {
+            "description": "Instant after which no further state change is eligible",
+            "format": "date-time",
+            "title": "Freeze At",
+            "type": "string"
+          },
+          "habit_id": {
+            "format": "uuid",
+            "title": "Habit Id",
+            "type": "string"
+          },
+          "joined_at": {
+            "format": "date-time",
+            "title": "Joined At",
+            "type": "string"
+          },
+          "participation_id": {
+            "format": "uuid",
+            "title": "Participation Id",
+            "type": "string"
+          },
+          "progress": {
+            "title": "Progress",
+            "type": "integer"
+          },
+          "status": {
+            "enum": [
+              "ACTIVE",
+              "COMPLETED",
+              "LEFT"
+            ],
+            "title": "Status",
+            "type": "string"
+          },
+          "target_value": {
+            "title": "Target Value",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "challenge_id",
+          "participation_id",
+          "habit_id",
+          "status",
+          "progress",
+          "target_value",
+          "joined_at",
+          "completed_at",
+          "freeze_at",
+          "finalized",
+          "entries"
+        ],
+        "title": "ProgressOut",
+        "type": "object"
+      },
+      "ValidationError": {
+        "properties": {
+          "ctx": {
+            "title": "Context",
+            "type": "object"
+          },
+          "input": {
+            "title": "Input"
+          },
+          "loc": {
+            "items": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "integer"
+                }
+              ]
+            },
+            "title": "Location",
+            "type": "array"
+          },
+          "msg": {
+            "title": "Message",
+            "type": "string"
+          },
+          "type": {
+            "title": "Error Type",
+            "type": "string"
+          }
+        },
+        "required": [
+          "loc",
+          "msg",
+          "type"
+        ],
+        "title": "ValidationError",
+        "type": "object"
+      }
+    },
+    "securitySchemes": {
+      "HTTPBearer": {
+        "description": "Access token issued by the User Service",
+        "scheme": "bearer",
+        "type": "http"
+      }
+    }
+  },
+  "info": {
+    "description": "Communities, invitations and participation.",
+    "title": "HabitLoop Challenge Service",
+    "version": "0.1.0"
+  },
+  "openapi": "3.1.0",
+  "paths": {
+    "/api/challenge/health/live": {
+      "get": {
+        "operationId": "live_api_challenge_health_live_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": {
+                    "type": "string"
+                  },
+                  "title": "Response Live Api Challenge Health Live Get",
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "Liveness probe",
+        "tags": [
+          "health"
+        ]
+      }
+    },
+    "/api/challenge/health/ready": {
+      "get": {
+        "operationId": "ready_api_challenge_health_ready_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "Readiness probe (checks real dependencies)",
+        "tags": [
+          "health"
+        ]
+      }
+    },
+    "/api/challenge/v1/challenges": {
+      "get": {
+        "description": "`scope=public`: every public challenge of any tenant. `scope=mine`: challenges you manage, participate in or are invited to. `scope=feed` (default): everything visible to you. Public challenges never expose the owning tenant or creator.",
+        "operationId": "list_challenges_api_challenge_v1_challenges_get",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "scope",
+            "required": false,
+            "schema": {
+              "default": "feed",
+              "enum": [
+                "feed",
+                "mine",
+                "public"
+              ],
+              "title": "Scope",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "community_id",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "format": "uuid",
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Community Id"
+            }
+          },
+          {
+            "in": "query",
+            "name": "limit",
+            "required": false,
+            "schema": {
+              "default": 50,
+              "maximum": 100,
+              "minimum": 1,
+              "title": "Limit",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/ChallengeOut"
+                  },
+                  "title": "Response List Challenges Api Challenge V1 Challenges Get",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "description": "Missing, invalid or expired access token"
+          },
+          "403": {
+            "description": "Tenant/user override attempt, or not permitted"
+          },
+          "404": {
+            "description": "Not found (also for hidden private challenges)"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "List challenges you may see",
+        "tags": [
+          "challenges"
+        ]
+      },
+      "post": {
+        "operationId": "create_challenge_api_challenge_v1_challenges_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ChallengeCreate"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ChallengeOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "description": "Missing, invalid or expired access token"
+          },
+          "403": {
+            "description": "Tenant/user override attempt, or not permitted"
+          },
+          "404": {
+            "description": "Not found (also for hidden private challenges)"
+          },
+          "422": {
+            "description": "RFC 7807 problem+json"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Create a public or private challenge",
+        "tags": [
+          "challenges"
+        ]
+      }
+    },
+    "/api/challenge/v1/challenges/{challenge_id}": {
+      "get": {
+        "operationId": "get_challenge_api_challenge_v1_challenges__challenge_id__get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "challenge_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Challenge Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ChallengeOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "description": "Missing, invalid or expired access token"
+          },
+          "403": {
+            "description": "Tenant/user override attempt, or not permitted"
+          },
+          "404": {
+            "description": "Not found (also for hidden private challenges)"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "One challenge you may see",
+        "tags": [
+          "challenges"
+        ]
+      },
+      "patch": {
+        "description": "Name and description may always change. Target, dates, visibility and community may change only before anyone has joined (409 CHALLENGE_LOCKED afterwards) so history is never rewritten.",
+        "operationId": "update_challenge_api_challenge_v1_challenges__challenge_id__patch",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "challenge_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Challenge Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ChallengePatch"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ChallengeOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "description": "Missing, invalid or expired access token"
+          },
+          "403": {
+            "description": "Tenant/user override attempt, or not permitted"
+          },
+          "404": {
+            "description": "Not found (also for hidden private challenges)"
+          },
+          "409": {
+            "description": "RFC 7807 problem+json"
+          },
+          "422": {
+            "description": "RFC 7807 problem+json"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Update a challenge (creator or tenant administrator)",
+        "tags": [
+          "challenges"
+        ]
+      }
+    },
+    "/api/challenge/v1/challenges/{challenge_id}/cancel": {
+      "post": {
+        "operationId": "cancel_challenge_api_challenge_v1_challenges__challenge_id__cancel_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "challenge_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Challenge Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ChallengeOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "description": "Missing, invalid or expired access token"
+          },
+          "403": {
+            "description": "Tenant/user override attempt, or not permitted"
+          },
+          "404": {
+            "description": "Not found (also for hidden private challenges)"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Cancel a challenge (idempotent; progress is preserved)",
+        "tags": [
+          "challenges"
+        ]
+      }
+    },
+    "/api/challenge/v1/challenges/{challenge_id}/invitations": {
+      "post": {
+        "operationId": "invite_api_challenge_v1_challenges__challenge_id__invitations_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "challenge_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Challenge Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/InvitationCreate"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/InvitationCreated"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "description": "Missing, invalid or expired access token"
+          },
+          "403": {
+            "description": "Tenant/user override attempt, or not permitted"
+          },
+          "404": {
+            "description": "Not found (also for hidden private challenges)"
+          },
+          "409": {
+            "description": "RFC 7807 problem+json"
+          },
+          "422": {
+            "description": "RFC 7807 problem+json"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Invite a user of your tenant to a private challenge (7 days, single use)",
+        "tags": [
+          "invitations"
+        ]
+      }
+    },
+    "/api/challenge/v1/challenges/{challenge_id}/join": {
+      "post": {
+        "operationId": "join_api_challenge_v1_challenges__challenge_id__join_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "challenge_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Challenge Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/JoinRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProgressOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "description": "Missing, invalid or expired access token"
+          },
+          "403": {
+            "description": "Tenant/user override attempt, or not permitted"
+          },
+          "404": {
+            "description": "Not found (also for hidden private challenges)"
+          },
+          "409": {
+            "description": "RFC 7807 problem+json"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          },
+          "503": {
+            "description": "RFC 7807 problem+json"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Join with one of your habits (public challenges; the creator of a private one)",
+        "tags": [
+          "participation"
+        ]
+      }
+    },
+    "/api/challenge/v1/challenges/{challenge_id}/leaderboard": {
+      "get": {
+        "operationId": "leaderboard_api_challenge_v1_challenges__challenge_id__leaderboard_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "challenge_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Challenge Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "limit",
+            "required": false,
+            "schema": {
+              "default": 50,
+              "maximum": 100,
+              "minimum": 1,
+              "title": "Limit",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/LeaderboardEntry"
+                  },
+                  "title": "Response Leaderboard Api Challenge V1 Challenges  Challenge Id  Leaderboard Get",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "description": "Missing, invalid or expired access token"
+          },
+          "403": {
+            "description": "Tenant/user override attempt, or not permitted"
+          },
+          "404": {
+            "description": "Not found (also for hidden private challenges)"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Leaderboard: alias, progress and rank only",
+        "tags": [
+          "participation"
+        ]
+      }
+    },
+    "/api/challenge/v1/challenges/{challenge_id}/leave": {
+      "post": {
+        "operationId": "leave_api_challenge_v1_challenges__challenge_id__leave_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "challenge_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Challenge Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "401": {
+            "description": "Missing, invalid or expired access token"
+          },
+          "403": {
+            "description": "Tenant/user override attempt, or not permitted"
+          },
+          "404": {
+            "description": "Not found (also for hidden private challenges)"
+          },
+          "409": {
+            "description": "RFC 7807 problem+json"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Leave a challenge (you cannot rejoin; completed participations cannot be left)",
+        "tags": [
+          "participation"
+        ]
+      }
+    },
+    "/api/challenge/v1/challenges/{challenge_id}/progress": {
+      "get": {
+        "operationId": "progress_api_challenge_v1_challenges__challenge_id__progress_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "challenge_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Challenge Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProgressOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "description": "Missing, invalid or expired access token"
+          },
+          "403": {
+            "description": "Tenant/user override attempt, or not permitted"
+          },
+          "404": {
+            "description": "Not found (also for hidden private challenges)"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Your own progress and ledger",
+        "tags": [
+          "participation"
+        ]
+      }
+    },
+    "/api/challenge/v1/communities": {
+      "get": {
+        "operationId": "list_communities_api_challenge_v1_communities_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/CommunityOut"
+                  },
+                  "title": "Response List Communities Api Challenge V1 Communities Get",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "description": "Missing, invalid or expired access token"
+          },
+          "403": {
+            "description": "Tenant/user override attempt, or not permitted"
+          },
+          "404": {
+            "description": "Not found (also for hidden private challenges)"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Communities of your tenant",
+        "tags": [
+          "communities"
+        ]
+      },
+      "post": {
+        "operationId": "create_community_api_challenge_v1_communities_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CommunityCreate"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CommunityOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "description": "Missing, invalid or expired access token"
+          },
+          "403": {
+            "description": "Tenant/user override attempt, or not permitted"
+          },
+          "404": {
+            "description": "Not found (also for hidden private challenges)"
+          },
+          "409": {
+            "description": "RFC 7807 problem+json"
+          },
+          "422": {
+            "description": "RFC 7807 problem+json"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Create a community in your tenant (you become its owner)",
+        "tags": [
+          "communities"
+        ]
+      }
+    },
+    "/api/challenge/v1/communities/{community_id}": {
+      "get": {
+        "operationId": "get_community_api_challenge_v1_communities__community_id__get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "community_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Community Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CommunityOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "description": "Missing, invalid or expired access token"
+          },
+          "403": {
+            "description": "Tenant/user override attempt, or not permitted"
+          },
+          "404": {
+            "description": "Not found (also for hidden private challenges)"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "One community of your tenant",
+        "tags": [
+          "communities"
+        ]
+      }
+    },
+    "/api/challenge/v1/communities/{community_id}/join": {
+      "post": {
+        "operationId": "join_community_api_challenge_v1_communities__community_id__join_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "community_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Community Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CommunityOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "description": "Missing, invalid or expired access token"
+          },
+          "403": {
+            "description": "Tenant/user override attempt, or not permitted"
+          },
+          "404": {
+            "description": "Not found (also for hidden private challenges)"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Join a community of your tenant",
+        "tags": [
+          "communities"
+        ]
+      }
+    },
+    "/api/challenge/v1/communities/{community_id}/leave": {
+      "post": {
+        "operationId": "leave_community_api_challenge_v1_communities__community_id__leave_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "community_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Community Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "401": {
+            "description": "Missing, invalid or expired access token"
+          },
+          "403": {
+            "description": "Tenant/user override attempt, or not permitted"
+          },
+          "404": {
+            "description": "Not found (also for hidden private challenges)"
+          },
+          "409": {
+            "description": "RFC 7807 problem+json"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Leave a community (the owner cannot)",
+        "tags": [
+          "communities"
+        ]
+      }
+    },
+    "/api/challenge/v1/communities/{community_id}/members": {
+      "get": {
+        "operationId": "community_members_api_challenge_v1_communities__community_id__members_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "community_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Community Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/MemberOut"
+                  },
+                  "title": "Response Community Members Api Challenge V1 Communities  Community Id  Members Get",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "description": "Missing, invalid or expired access token"
+          },
+          "403": {
+            "description": "Tenant/user override attempt, or not permitted"
+          },
+          "404": {
+            "description": "Not found (also for hidden private challenges)"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Members of a community of your tenant",
+        "tags": [
+          "communities"
+        ]
+      }
+    },
+    "/api/challenge/v1/communities/{community_id}/members/{user_id}": {
+      "delete": {
+        "operationId": "remove_member_api_challenge_v1_communities__community_id__members__user_id__delete",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "community_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Community Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "user_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "User Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "401": {
+            "description": "Missing, invalid or expired access token"
+          },
+          "403": {
+            "description": "Tenant/user override attempt, or not permitted"
+          },
+          "404": {
+            "description": "Not found (also for hidden private challenges)"
+          },
+          "409": {
+            "description": "RFC 7807 problem+json"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Remove a member (community owner or tenant administrator)",
+        "tags": [
+          "communities"
+        ]
+      }
+    },
+    "/api/challenge/v1/invitations": {
+      "get": {
+        "operationId": "my_invitations_api_challenge_v1_invitations_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/InvitationOut"
+                  },
+                  "title": "Response My Invitations Api Challenge V1 Invitations Get",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "description": "Missing, invalid or expired access token"
+          },
+          "403": {
+            "description": "Tenant/user override attempt, or not permitted"
+          },
+          "404": {
+            "description": "Not found (also for hidden private challenges)"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Your pending invitations",
+        "tags": [
+          "invitations"
+        ]
+      }
+    },
+    "/api/challenge/v1/invitations/{invitation_id}/accept": {
+      "post": {
+        "operationId": "accept_api_challenge_v1_invitations__invitation_id__accept_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "invitation_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Invitation Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/JoinRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/InvitationDecision"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "description": "Missing, invalid or expired access token"
+          },
+          "403": {
+            "description": "Tenant/user override attempt, or not permitted"
+          },
+          "404": {
+            "description": "Not found (also for hidden private challenges)"
+          },
+          "409": {
+            "description": "RFC 7807 problem+json"
+          },
+          "410": {
+            "description": "RFC 7807 problem+json"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Accept an invitation and join with one of your habits",
+        "tags": [
+          "invitations"
+        ]
+      }
+    },
+    "/api/challenge/v1/invitations/{invitation_id}/decline": {
+      "post": {
+        "operationId": "decline_api_challenge_v1_invitations__invitation_id__decline_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "invitation_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Invitation Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/InvitationDecision"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "description": "Missing, invalid or expired access token"
+          },
+          "403": {
+            "description": "Tenant/user override attempt, or not permitted"
+          },
+          "404": {
+            "description": "Not found (also for hidden private challenges)"
+          },
+          "409": {
+            "description": "RFC 7807 problem+json"
+          },
+          "410": {
+            "description": "RFC 7807 problem+json"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Decline an invitation",
+        "tags": [
+          "invitations"
+        ]
+      }
+    }
+  },
+  "tags": [
+    {
+      "description": "Liveness and readiness probes.",
+      "name": "health"
+    }
+  ]
+}

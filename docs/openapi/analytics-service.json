@@ -1,0 +1,1542 @@
+{
+  "components": {
+    "schemas": {
+      "BucketCount": {
+        "properties": {
+          "bucket": {
+            "title": "Bucket",
+            "type": "integer"
+          },
+          "done": {
+            "title": "Done",
+            "type": "integer"
+          },
+          "start_hour": {
+            "title": "Start Hour",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "bucket",
+          "start_hour",
+          "done"
+        ],
+        "title": "BucketCount",
+        "type": "object"
+      },
+      "ChallengeInfo": {
+        "properties": {
+          "challenge_id": {
+            "format": "uuid",
+            "title": "Challenge Id",
+            "type": "string"
+          },
+          "ends_on": {
+            "anyOf": [
+              {
+                "format": "date",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Ends On"
+          },
+          "starts_on": {
+            "anyOf": [
+              {
+                "format": "date",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Starts On"
+          },
+          "status": {
+            "enum": [
+              "ACTIVE",
+              "CANCELLED",
+              "UNKNOWN"
+            ],
+            "title": "Status",
+            "type": "string"
+          },
+          "target_value": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Target Value"
+          },
+          "visibility": {
+            "enum": [
+              "PUBLIC",
+              "PRIVATE"
+            ],
+            "title": "Visibility",
+            "type": "string"
+          }
+        },
+        "required": [
+          "challenge_id",
+          "visibility",
+          "status"
+        ],
+        "title": "ChallengeInfo",
+        "type": "object"
+      },
+      "ChallengeProgress": {
+        "properties": {
+          "challenge": {
+            "$ref": "#/components/schemas/ChallengeInfo"
+          },
+          "leaderboard": {
+            "description": "Rank and progress only; aliases come from the Challenge Service",
+            "items": {
+              "$ref": "#/components/schemas/LeaderboardRow"
+            },
+            "title": "Leaderboard",
+            "type": "array"
+          },
+          "me": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/MyChallenge"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "participant_count": {
+            "title": "Participant Count",
+            "type": "integer"
+          },
+          "projection_version": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Highest entity_version applied for this challenge's metadata",
+            "title": "Projection Version"
+          }
+        },
+        "required": [
+          "challenge",
+          "participant_count",
+          "leaderboard"
+        ],
+        "title": "ChallengeProgress",
+        "type": "object"
+      },
+      "Cohort": {
+        "description": "Tenant cohort aggregates.\n\nEligible: tenant members with at least one closed occurrence in the ISO week. Aggregates are\nwithheld (``insufficient_cohort``) below the minimum cohort size so one member's data cannot be\ninferred.",
+        "properties": {
+          "insufficient_cohort": {
+            "title": "Insufficient Cohort",
+            "type": "boolean"
+          },
+          "me": {
+            "$ref": "#/components/schemas/MyWeek"
+          },
+          "min_cohort_size": {
+            "title": "Min Cohort Size",
+            "type": "integer"
+          },
+          "participation_count": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Members currently in at least one challenge",
+            "title": "Participation Count"
+          },
+          "previous_week": {
+            "$ref": "#/components/schemas/WeekCohort"
+          },
+          "scope": {
+            "const": "TENANT",
+            "default": "TENANT",
+            "title": "Scope",
+            "type": "string"
+          },
+          "this_week": {
+            "$ref": "#/components/schemas/WeekCohort"
+          },
+          "top_streaks": {
+            "items": {
+              "$ref": "#/components/schemas/TopStreak"
+            },
+            "title": "Top Streaks",
+            "type": "array"
+          }
+        },
+        "required": [
+          "min_cohort_size",
+          "insufficient_cohort",
+          "this_week",
+          "previous_week",
+          "top_streaks",
+          "me"
+        ],
+        "title": "Cohort",
+        "type": "object"
+      },
+      "Completion": {
+        "properties": {
+          "bucket": {
+            "title": "Bucket",
+            "type": "integer"
+          },
+          "iso_weekday": {
+            "title": "Iso Weekday",
+            "type": "integer"
+          },
+          "late": {
+            "title": "Late",
+            "type": "boolean"
+          },
+          "local_date": {
+            "format": "date",
+            "title": "Local Date",
+            "type": "string"
+          },
+          "local_minute": {
+            "title": "Local Minute",
+            "type": "integer"
+          },
+          "schedule_version_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Schedule Version Id"
+          }
+        },
+        "required": [
+          "local_date",
+          "iso_weekday",
+          "local_minute",
+          "bucket",
+          "late"
+        ],
+        "title": "Completion",
+        "type": "object"
+      },
+      "Dashboard": {
+        "properties": {
+          "challenges": {
+            "items": {
+              "$ref": "#/components/schemas/DashboardChallenge"
+            },
+            "title": "Challenges",
+            "type": "array"
+          },
+          "freshness": {
+            "$ref": "#/components/schemas/Freshness"
+          },
+          "habits": {
+            "items": {
+              "$ref": "#/components/schemas/DashboardHabit"
+            },
+            "title": "Habits",
+            "type": "array"
+          }
+        },
+        "required": [
+          "habits",
+          "challenges",
+          "freshness"
+        ],
+        "title": "Dashboard",
+        "type": "object"
+      },
+      "DashboardChallenge": {
+        "properties": {
+          "challenge_id": {
+            "format": "uuid",
+            "title": "Challenge Id",
+            "type": "string"
+          },
+          "finalized": {
+            "title": "Finalized",
+            "type": "boolean"
+          },
+          "progress": {
+            "title": "Progress",
+            "type": "integer"
+          },
+          "status": {
+            "enum": [
+              "ACTIVE",
+              "COMPLETED",
+              "LEFT"
+            ],
+            "title": "Status",
+            "type": "string"
+          },
+          "target_value": {
+            "title": "Target Value",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "challenge_id",
+          "status",
+          "progress",
+          "target_value",
+          "finalized"
+        ],
+        "title": "DashboardChallenge",
+        "type": "object"
+      },
+      "DashboardHabit": {
+        "properties": {
+          "closed_today": {
+            "anyOf": [
+              {
+                "enum": [
+                  "DONE",
+                  "MISSED"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Today's closed occurrence, if any (open ones are not projected)",
+            "title": "Closed Today"
+          },
+          "completion_rate": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Completion Rate"
+          },
+          "consistency_score": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Consistency Score"
+          },
+          "current_streak": {
+            "title": "Current Streak",
+            "type": "integer"
+          },
+          "habit_id": {
+            "format": "uuid",
+            "title": "Habit Id",
+            "type": "string"
+          },
+          "longest_streak": {
+            "title": "Longest Streak",
+            "type": "integer"
+          },
+          "status": {
+            "enum": [
+              "ACTIVE",
+              "ARCHIVED",
+              "UNKNOWN"
+            ],
+            "title": "Status",
+            "type": "string"
+          }
+        },
+        "required": [
+          "habit_id",
+          "status",
+          "current_streak",
+          "longest_streak"
+        ],
+        "title": "DashboardHabit",
+        "type": "object"
+      },
+      "Freshness": {
+        "properties": {
+          "as_of_date": {
+            "description": "Local date the rolling windows were computed for",
+            "format": "date",
+            "title": "As Of Date",
+            "type": "string"
+          },
+          "dashboard_version": {
+            "description": "ETag-style token that changes whenever the projection of this user changes",
+            "title": "Dashboard Version",
+            "type": "integer"
+          },
+          "summary_revision": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Summary Revision"
+          },
+          "summary_updated_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Summary Updated At"
+          }
+        },
+        "required": [
+          "as_of_date",
+          "dashboard_version"
+        ],
+        "title": "Freshness",
+        "type": "object"
+      },
+      "HTTPValidationError": {
+        "properties": {
+          "detail": {
+            "items": {
+              "$ref": "#/components/schemas/ValidationError"
+            },
+            "title": "Detail",
+            "type": "array"
+          }
+        },
+        "title": "HTTPValidationError",
+        "type": "object"
+      },
+      "HabitSummary": {
+        "properties": {
+          "completion_rate": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Completion Rate"
+          },
+          "consistency_score": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "28-day weighted percentage; null without closed occurrences",
+            "title": "Consistency Score"
+          },
+          "current_schedule_version_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Current Schedule Version Id"
+          },
+          "freshness": {
+            "$ref": "#/components/schemas/Freshness"
+          },
+          "habit_id": {
+            "format": "uuid",
+            "title": "Habit Id",
+            "type": "string"
+          },
+          "status": {
+            "enum": [
+              "ACTIVE",
+              "ARCHIVED",
+              "UNKNOWN"
+            ],
+            "title": "Status",
+            "type": "string"
+          },
+          "streak": {
+            "$ref": "#/components/schemas/Streak"
+          },
+          "timezone": {
+            "title": "Timezone",
+            "type": "string"
+          },
+          "totals": {
+            "$ref": "#/components/schemas/Totals"
+          },
+          "trend": {
+            "description": "Eight ISO weeks, oldest first; weeks without closed occurrences have rate null",
+            "items": {
+              "$ref": "#/components/schemas/WeekPoint"
+            },
+            "title": "Trend",
+            "type": "array"
+          }
+        },
+        "required": [
+          "habit_id",
+          "status",
+          "timezone",
+          "totals",
+          "streak",
+          "trend",
+          "freshness"
+        ],
+        "title": "HabitSummary",
+        "type": "object"
+      },
+      "LeaderboardRow": {
+        "properties": {
+          "is_me": {
+            "title": "Is Me",
+            "type": "boolean"
+          },
+          "progress": {
+            "title": "Progress",
+            "type": "integer"
+          },
+          "rank": {
+            "title": "Rank",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "rank",
+          "progress",
+          "is_me"
+        ],
+        "title": "LeaderboardRow",
+        "type": "object"
+      },
+      "MyChallenge": {
+        "properties": {
+          "finalized": {
+            "title": "Finalized",
+            "type": "boolean"
+          },
+          "progress": {
+            "title": "Progress",
+            "type": "integer"
+          },
+          "rank": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Rank"
+          },
+          "reconciled": {
+            "title": "Reconciled",
+            "type": "boolean"
+          },
+          "status": {
+            "enum": [
+              "ACTIVE",
+              "COMPLETED",
+              "LEFT"
+            ],
+            "title": "Status",
+            "type": "string"
+          },
+          "target_value": {
+            "title": "Target Value",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "status",
+          "progress",
+          "target_value",
+          "finalized",
+          "reconciled"
+        ],
+        "title": "MyChallenge",
+        "type": "object"
+      },
+      "MyWeek": {
+        "properties": {
+          "closed": {
+            "title": "Closed",
+            "type": "integer"
+          },
+          "iso_week": {
+            "title": "Iso Week",
+            "type": "string"
+          },
+          "rate": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Rate"
+          }
+        },
+        "required": [
+          "iso_week",
+          "closed"
+        ],
+        "title": "MyWeek",
+        "type": "object"
+      },
+      "RecommendationInput": {
+        "description": "Everything the approved R1/R2/R3 rules read; no recommendation is computed here.",
+        "properties": {
+          "current_schedule": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ScheduleVersionView"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "data_gaps": {
+            "additionalProperties": {
+              "type": "integer"
+            },
+            "description": "done_without_zone: DONE occurrences whose completion zone is unknown; facts_without_version: closed occurrences with no schedule version (rebuild needed)",
+            "title": "Data Gaps",
+            "type": "object"
+          },
+          "freshness": {
+            "$ref": "#/components/schemas/Freshness"
+          },
+          "habit_id": {
+            "format": "uuid",
+            "title": "Habit Id",
+            "type": "string"
+          },
+          "habit_status": {
+            "enum": [
+              "ACTIVE",
+              "ARCHIVED",
+              "UNKNOWN"
+            ],
+            "title": "Habit Status",
+            "type": "string"
+          },
+          "last_21_days": {
+            "$ref": "#/components/schemas/WindowStats",
+            "description": "[today-21, today-1]"
+          },
+          "last_7_days": {
+            "$ref": "#/components/schemas/WindowStats",
+            "description": "[today-7, today-1]"
+          },
+          "observation_window": {
+            "$ref": "#/components/schemas/WindowStats",
+            "description": "[today-28, today-1]: closed/DONE counts"
+          },
+          "target_value": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Target Value"
+          },
+          "timing": {
+            "$ref": "#/components/schemas/TimingProfile"
+          },
+          "unit": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Unit"
+          },
+          "version_scoped": {
+            "$ref": "#/components/schemas/VersionScope",
+            "description": "Phase 3F additive block: statistics of the current schedule version only"
+          }
+        },
+        "required": [
+          "habit_id",
+          "habit_status",
+          "current_schedule",
+          "observation_window",
+          "last_21_days",
+          "last_7_days",
+          "timing",
+          "version_scoped",
+          "data_gaps",
+          "freshness"
+        ],
+        "title": "RecommendationInput",
+        "type": "object"
+      },
+      "ScheduleVersionView": {
+        "properties": {
+          "effective_from": {
+            "format": "date",
+            "title": "Effective From",
+            "type": "string"
+          },
+          "frequency": {
+            "enum": [
+              "DAILY",
+              "WEEKLY_DAYS"
+            ],
+            "title": "Frequency",
+            "type": "string"
+          },
+          "schedule_version_id": {
+            "format": "uuid",
+            "title": "Schedule Version Id",
+            "type": "string"
+          },
+          "timezone": {
+            "title": "Timezone",
+            "type": "string"
+          },
+          "version_number": {
+            "title": "Version Number",
+            "type": "integer"
+          },
+          "weekdays": {
+            "items": {
+              "type": "integer"
+            },
+            "title": "Weekdays",
+            "type": "array"
+          },
+          "window_end": {
+            "title": "Window End",
+            "type": "string"
+          },
+          "window_start": {
+            "title": "Window Start",
+            "type": "string"
+          }
+        },
+        "required": [
+          "schedule_version_id",
+          "version_number",
+          "frequency",
+          "weekdays",
+          "window_start",
+          "window_end",
+          "timezone",
+          "effective_from"
+        ],
+        "title": "ScheduleVersionView",
+        "type": "object"
+      },
+      "Streak": {
+        "properties": {
+          "current": {
+            "title": "Current",
+            "type": "integer"
+          },
+          "last_done_date": {
+            "anyOf": [
+              {
+                "format": "date",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Last Done Date"
+          },
+          "longest": {
+            "title": "Longest",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "current",
+          "longest"
+        ],
+        "title": "Streak",
+        "type": "object"
+      },
+      "TimingProfile": {
+        "properties": {
+          "bucket_counts": {
+            "items": {
+              "$ref": "#/components/schemas/BucketCount"
+            },
+            "title": "Bucket Counts",
+            "type": "array"
+          },
+          "completions": {
+            "items": {
+              "$ref": "#/components/schemas/Completion"
+            },
+            "title": "Completions",
+            "type": "array"
+          },
+          "freshness": {
+            "$ref": "#/components/schemas/Freshness"
+          },
+          "habit_id": {
+            "format": "uuid",
+            "title": "Habit Id",
+            "type": "string"
+          },
+          "sample_size": {
+            "title": "Sample Size",
+            "type": "integer"
+          },
+          "timezone": {
+            "title": "Timezone",
+            "type": "string"
+          },
+          "weekdays": {
+            "items": {
+              "$ref": "#/components/schemas/WeekdayStat"
+            },
+            "title": "Weekdays",
+            "type": "array"
+          },
+          "window_from": {
+            "format": "date",
+            "title": "Window From",
+            "type": "string"
+          },
+          "window_to": {
+            "format": "date",
+            "title": "Window To",
+            "type": "string"
+          }
+        },
+        "required": [
+          "habit_id",
+          "timezone",
+          "window_from",
+          "window_to",
+          "sample_size",
+          "bucket_counts",
+          "completions",
+          "weekdays",
+          "freshness"
+        ],
+        "title": "TimingProfile",
+        "type": "object"
+      },
+      "TopStreak": {
+        "properties": {
+          "current_streak": {
+            "title": "Current Streak",
+            "type": "integer"
+          },
+          "is_me": {
+            "title": "Is Me",
+            "type": "boolean"
+          },
+          "rank": {
+            "title": "Rank",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "rank",
+          "current_streak",
+          "is_me"
+        ],
+        "title": "TopStreak",
+        "type": "object"
+      },
+      "Totals": {
+        "properties": {
+          "closed": {
+            "title": "Closed",
+            "type": "integer"
+          },
+          "done": {
+            "title": "Done",
+            "type": "integer"
+          },
+          "missed": {
+            "title": "Missed",
+            "type": "integer"
+          },
+          "rate": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "DONE / (DONE + MISSED) as a fraction; null without closed occurrences",
+            "title": "Rate"
+          }
+        },
+        "required": [
+          "closed",
+          "done",
+          "missed"
+        ],
+        "title": "Totals",
+        "type": "object"
+      },
+      "ValidationError": {
+        "properties": {
+          "ctx": {
+            "title": "Context",
+            "type": "object"
+          },
+          "input": {
+            "title": "Input"
+          },
+          "loc": {
+            "items": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "integer"
+                }
+              ]
+            },
+            "title": "Location",
+            "type": "array"
+          },
+          "msg": {
+            "title": "Message",
+            "type": "string"
+          },
+          "type": {
+            "title": "Error Type",
+            "type": "string"
+          }
+        },
+        "required": [
+          "loc",
+          "msg",
+          "type"
+        ],
+        "title": "ValidationError",
+        "type": "object"
+      },
+      "VersionScope": {
+        "description": "The same statistics restricted to occurrences generated under ONE schedule version.\n\nThe approved recommendation rules evaluate only the habit's current schedule version (a schedule\nchange resets the evidence). Occurrences without a recorded version (events older than the\nPhase 3E contract) are excluded and counted in ``data_gaps.facts_without_version``.",
+        "properties": {
+          "bucket_counts": {
+            "items": {
+              "$ref": "#/components/schemas/BucketCount"
+            },
+            "title": "Bucket Counts",
+            "type": "array"
+          },
+          "completions": {
+            "items": {
+              "$ref": "#/components/schemas/Completion"
+            },
+            "title": "Completions",
+            "type": "array"
+          },
+          "last_21_days": {
+            "$ref": "#/components/schemas/WindowStats"
+          },
+          "last_7_days": {
+            "$ref": "#/components/schemas/WindowStats"
+          },
+          "observation_window": {
+            "$ref": "#/components/schemas/WindowStats"
+          },
+          "sample_size": {
+            "title": "Sample Size",
+            "type": "integer"
+          },
+          "schedule_version_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Schedule Version Id"
+          },
+          "weekdays": {
+            "items": {
+              "$ref": "#/components/schemas/WeekdayStat"
+            },
+            "title": "Weekdays",
+            "type": "array"
+          }
+        },
+        "required": [
+          "schedule_version_id",
+          "observation_window",
+          "last_21_days",
+          "last_7_days",
+          "weekdays",
+          "sample_size",
+          "bucket_counts",
+          "completions"
+        ],
+        "title": "VersionScope",
+        "type": "object"
+      },
+      "WeekCohort": {
+        "properties": {
+          "active_members": {
+            "title": "Active Members",
+            "type": "integer"
+          },
+          "average_completion_rate": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Average Completion Rate"
+          },
+          "iso_week": {
+            "title": "Iso Week",
+            "type": "string"
+          }
+        },
+        "required": [
+          "iso_week",
+          "active_members"
+        ],
+        "title": "WeekCohort",
+        "type": "object"
+      },
+      "WeekPoint": {
+        "properties": {
+          "closed": {
+            "title": "Closed",
+            "type": "integer"
+          },
+          "done": {
+            "title": "Done",
+            "type": "integer"
+          },
+          "iso_week": {
+            "examples": [
+              "2026-W49"
+            ],
+            "title": "Iso Week",
+            "type": "string"
+          },
+          "missed": {
+            "title": "Missed",
+            "type": "integer"
+          },
+          "rate": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "DONE / (DONE + MISSED) as a fraction; null without closed occurrences",
+            "title": "Rate"
+          },
+          "week_start": {
+            "format": "date",
+            "title": "Week Start",
+            "type": "string"
+          }
+        },
+        "required": [
+          "closed",
+          "done",
+          "missed",
+          "iso_week",
+          "week_start"
+        ],
+        "title": "WeekPoint",
+        "type": "object"
+      },
+      "WeekdayStat": {
+        "properties": {
+          "closed": {
+            "title": "Closed",
+            "type": "integer"
+          },
+          "done": {
+            "title": "Done",
+            "type": "integer"
+          },
+          "iso_weekday": {
+            "title": "Iso Weekday",
+            "type": "integer"
+          },
+          "missed": {
+            "title": "Missed",
+            "type": "integer"
+          },
+          "rate": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "DONE / (DONE + MISSED) as a fraction; null without closed occurrences",
+            "title": "Rate"
+          }
+        },
+        "required": [
+          "closed",
+          "done",
+          "missed",
+          "iso_weekday"
+        ],
+        "title": "WeekdayStat",
+        "type": "object"
+      },
+      "WindowStats": {
+        "properties": {
+          "totals": {
+            "$ref": "#/components/schemas/Totals"
+          },
+          "window_from": {
+            "format": "date",
+            "title": "Window From",
+            "type": "string"
+          },
+          "window_to": {
+            "format": "date",
+            "title": "Window To",
+            "type": "string"
+          }
+        },
+        "required": [
+          "window_from",
+          "window_to",
+          "totals"
+        ],
+        "title": "WindowStats",
+        "type": "object"
+      }
+    },
+    "securitySchemes": {
+      "HTTPBearer": {
+        "description": "Access token issued by the User Service",
+        "scheme": "bearer",
+        "type": "http"
+      }
+    }
+  },
+  "info": {
+    "description": "Completion trends, cohort insights and streaks (DynamoDB projection).",
+    "title": "HabitLoop Analytics Service",
+    "version": "0.1.0"
+  },
+  "openapi": "3.1.0",
+  "paths": {
+    "/api/analytics/health/live": {
+      "get": {
+        "operationId": "live_api_analytics_health_live_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": {
+                    "type": "string"
+                  },
+                  "title": "Response Live Api Analytics Health Live Get",
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "Liveness probe",
+        "tags": [
+          "health"
+        ]
+      }
+    },
+    "/api/analytics/health/ready": {
+      "get": {
+        "operationId": "ready_api_analytics_health_ready_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "Readiness probe (checks real dependencies)",
+        "tags": [
+          "health"
+        ]
+      }
+    },
+    "/api/analytics/v1/challenges/{challenge_id}/progress": {
+      "get": {
+        "operationId": "challenge_progress_api_analytics_v1_challenges__challenge_id__progress_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "challenge_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Challenge Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ChallengeProgress"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "description": "Missing, invalid or expired access token"
+          },
+          "403": {
+            "description": "Tenant/user override attempt"
+          },
+          "404": {
+            "description": "Not found (also for another user's or tenant's data)"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Participant progress and rank/progress leaderboard (public, or private for participants)",
+        "tags": [
+          "challenges"
+        ]
+      }
+    },
+    "/api/analytics/v1/cohort": {
+      "get": {
+        "operationId": "cohort_api_analytics_v1_cohort_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Cohort"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "description": "Missing, invalid or expired access token"
+          },
+          "403": {
+            "description": "Tenant/user override attempt"
+          },
+          "404": {
+            "description": "Not found (also for another user's or tenant's data)"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Tenant cohort aggregates (withheld below the minimum cohort size)",
+        "tags": [
+          "cohort"
+        ]
+      }
+    },
+    "/api/analytics/v1/dashboard": {
+      "get": {
+        "operationId": "dashboard_api_analytics_v1_dashboard_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Dashboard"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "description": "Missing, invalid or expired access token"
+          },
+          "403": {
+            "description": "Tenant/user override attempt"
+          },
+          "404": {
+            "description": "Not found (also for another user's or tenant's data)"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Your habits (streaks, rates, today's closed state), challenges and a freshness token",
+        "tags": [
+          "dashboard"
+        ]
+      }
+    },
+    "/api/analytics/v1/habits/{habit_id}/recommendation-input": {
+      "get": {
+        "operationId": "recommendation_input_api_analytics_v1_habits__habit_id__recommendation_input_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "habit_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Habit Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RecommendationInput"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "description": "Missing, invalid or expired access token"
+          },
+          "403": {
+            "description": "Tenant/user override attempt"
+          },
+          "404": {
+            "description": "Not found (also for another user's or tenant's data)"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "The data contract the Recommendation Service reads (no recommendation is computed here)",
+        "tags": [
+          "recommendation-contract"
+        ]
+      }
+    },
+    "/api/analytics/v1/habits/{habit_id}/summary": {
+      "get": {
+        "operationId": "habit_summary_api_analytics_v1_habits__habit_id__summary_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "habit_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Habit Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HabitSummary"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "description": "Missing, invalid or expired access token"
+          },
+          "403": {
+            "description": "Tenant/user override attempt"
+          },
+          "404": {
+            "description": "Not found (also for another user's or tenant's data)"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Completion rate, 28-day weighted consistency, streaks and the 8-week trend",
+        "tags": [
+          "habits"
+        ]
+      }
+    },
+    "/api/analytics/v1/habits/{habit_id}/timing-profile": {
+      "get": {
+        "operationId": "timing_profile_api_analytics_v1_habits__habit_id__timing_profile_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "habit_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Habit Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TimingProfile"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "description": "Missing, invalid or expired access token"
+          },
+          "403": {
+            "description": "Tenant/user override attempt"
+          },
+          "404": {
+            "description": "Not found (also for another user's or tenant's data)"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Completion timing by local two-hour bucket plus weekday performance (window today-28..today-1)",
+        "tags": [
+          "habits"
+        ]
+      }
+    }
+  },
+  "tags": [
+    {
+      "description": "Liveness and readiness probes.",
+      "name": "health"
+    }
+  ]
+}
