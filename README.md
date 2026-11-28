@@ -79,6 +79,40 @@ uv sync --all-packages                       # Python deps (venv kept outside th
 
 Stop everything with `frontend.ps1 stop`, `services.ps1 stop`, `emulators.ps1 stop`, `pg.ps1 stop`.
 
+## Quick start (Docker Compose, Linux / macOS / CI)
+
+Needs Docker with the Compose plugin and `openssl`. Everything is synthetic and local: no real AWS credential is used, and every cloud client points at the bundled emulator.
+
+```bash
+# 1. throwaway secrets (never commit them); see scripts/ci/gen_ci_secrets.sh for the full list of variables
+export POSTGRES_PASSWORD=... HL_PW_MIGRATOR=... HL_JWT_PRIVATE_KEY_PEM="$(cat private.pem)" ...
+# 2. build and start (migrations and emulator setup run as one-shot jobs; services wait for health)
+docker compose -f local/compose/docker-compose.yml up -d --build
+bash scripts/ci/wait_ready.sh 300
+# 3. open the application (use exactly this origin)
+open http://127.0.0.1:3000
+# 4. stop and remove only this project's containers and volumes
+docker compose -f local/compose/docker-compose.yml down -v --remove-orphans
+```
+
+Details, ports and processing modes: [docs/DOCKER_COMPOSE.md](docs/DOCKER_COMPOSE.md). The stack was built and run on a GitHub-hosted runner; see [docs/KNOWN_LIMITATIONS.md](docs/KNOWN_LIMITATIONS.md) for what has and has not been verified.
+
+## API documentation (OpenAPI)
+
+Each service publishes its contract; the committed copies are in [docs/openapi](docs/openapi) (`user`, `activity`, `challenge`, `integration`, `analytics`, `recommendation`) and a test keeps them equal to the code. In local mode a running service can also serve interactive API docs. Event contracts are in `contracts/events`.
+
+## User walkthrough
+
+[docs/DEMO_SCENARIO.md](docs/DEMO_SCENARIO.md) is the step-by-step walkthrough: registration, activity, challenge, partner connection with a simulated wearable event, the live dashboard update, analytics and the personalised timing recommendation with its acceptance. `frontend/e2e/walkthrough.spec.ts` automates the same journey in a real browser.
+
+## Browser and accessibility tests
+
+```bash
+cd frontend && npm ci && npx playwright install chromium && npx playwright test
+```
+
+The suite covers JavaScript-disabled form submissions, the four Lit components, desktop and mobile layouts, automated axe-core checks (WCAG 2.x A/AA rules; not a manual audit) and a hydration regression. Screenshots taken locally are not deployment evidence.
+
 ## Tests
 
 ```powershell
