@@ -1,0 +1,137 @@
+# HabitLoop container + browser validation.
+#
+# STATUS: DRAFT, NEVER RUN. Triggered ONLY by hand (workflow_dispatch): a push does not start it.
+# Runs on the standard GitHub-hosted Linux runner only (no larger/paid runner, no self-hosted runner).
+# No repository secret, no AWS credential, no OIDC token and no write permission is used: every secret is generated
+# inside the job (scripts/ci/gen_ci_secrets.sh) and masked. Evidence is limited to a JUnit report and synthetic-data
+# screenshots, kept for 3 days. Cost: see docs in the local readiness report; run only after the account's included
+# allowance and spending protection have been confirmed.
+name: compose-e2e
+
+on:
+  workflow_dispatch:
+    inputs:
+      run_browser_tests:
+        description: "Also install Chromium on the runner and run the Playwright specs"
+        type: boolean
+        default: true
+
+permissions:
+  contents: read
+
+concurrency:
+  group: compose-e2e
+  cancel-in-progress: true
+
+env:
+  COMPOSE_FILE_PATH: local/compose/docker-compose.yml
+  COMPOSE_PROJECT_NAME: habitloop
+  CI: "true"
+
+jobs:
+  static:
+    name: static checks (no containers)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+        with:
+          persist-credentials: false
+      - name: Install uv (pinned) and the locked Python workspace
+        run: |
+          pipx install uv==0.9.5
+          uv sync --frozen --all-packages
+      - name: Lint, types and static compose/workflow checks
+        run: |
+          uv run ruff check .
+          uv run ruff format --check .
+          uv run pytest tests/test_compose_static.py -q -p no:cacheprovider
+      - name: Unit tests (no database)
+        run: uv run pytest -m "not integration" -q -p no:cacheprovider
+
+  e2e:
+    name: compose stack + Playwright
+    needs: static
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+        with:
+          persist-credentials: false
+
+      - name: Generate throwaway secrets (masked, in-job only)
+        run: scripts/ci/gen_ci_secrets.sh
+
+      - name: Validate the Compose file renders
+        run: docker compose -f "$COMPOSE_FILE_PATH" config --quiet
+
+      - name: Build images
+        timeout-minutes: 15
+        run: docker compose -f "$COMPOSE_FILE_PATH" build
+
+      - name: Start the stack and wait for readiness (bounded)
+        timeout-minutes: 8
+        run: |
+          docker compose -f "$COMPOSE_FILE_PATH" up -d
+          scripts/ci/wait_ready.sh 300
+
+      - name: Migrations are idempotent (second run is a no-op)
+        run: docker compose -f "$COMPOSE_FILE_PATH" run --rm --no-deps migrate
+
+      - name: Prepare the seeder environment (project Python, throwaway role passwords)
+        if: ${{ inputs.run_browser_tests }}
+        run: |
+          pipx install uv==0.9.5
+          uv sync --frozen --all-packages
+          echo "HL_SEED_PYTHON=$PWD/.venv/bin/python" >> "$GITHUB_ENV"
+          echo "HL_COMPOSE_FILE=$PWD/$COMPOSE_FILE_PATH" >> "$GITHUB_ENV"
+          echo "HL_ENV=local" >> "$GITHUB_ENV"
+
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+        if: ${{ inputs.run_browser_tests }}
+        with:
+          node-version: "24"
+
+      - name: Install frontend dependencies and the Chromium browser (runner only)
+        if: ${{ inputs.run_browser_tests }}
+        timeout-minutes: 8
+        working-directory: frontend
+        run: |
+          npm ci
+          npx playwright install --with-deps chromium
+
+      - name: Playwright specs against the containerised application
+        if: ${{ inputs.run_browser_tests }}
+        timeout-minutes: 20
+        working-directory: frontend
+        env:
+          HL_FRONTEND_URL: http://127.0.0.1:3000
+        run: npx playwright test
+
+      - name: Diagnostics on failure (job log only; secrets are masked there)
+        if: ${{ failure() }}
+        run: |
+          docker compose -f "$COMPOSE_FILE_PATH" ps -a
+          for s in migrate emulator-init user activity challenge integration analytics recommendation \
+                   integration-relay relay worker challenge-relay analytics-consumer scheduler frontend; do
+            echo "::group::logs $s"
+            docker compose -f "$COMPOSE_FILE_PATH" logs --no-color --tail=120 "$s" || true
+            echo "::endgroup::"
+          done
+
+      - name: Upload sanitized evidence (JUnit + synthetic screenshots only, 3 days)
+        if: ${{ always() && inputs.run_browser_tests }}
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: e2e-evidence
+          path: |
+            frontend/test-results/junit.xml
+            frontend/test-results/**/*.png
+            frontend/test-results/**/axe-violations.txt
+            frontend/e2e-screenshots/*.png
+          if-no-files-found: ignore
+          retention-days: 3
+
+      - name: Scoped cleanup (this Compose project only)
+        if: ${{ always() }}
+        run: docker compose -f "$COMPOSE_FILE_PATH" down -v --remove-orphans

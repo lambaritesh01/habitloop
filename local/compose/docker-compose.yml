@@ -1,0 +1,274 @@
+# HabitLoop local stack (Docker Compose).
+#
+# STATUS: UNVALIDATED. No image has been built and this file has never been executed (no container runtime so far).
+# Static checks only (tests/test_compose_static.py). Real validation: the manually triggered GitHub Actions workflow
+# (.github/workflows/compose-e2e.yml) or another approved container environment.
+#
+# Required environment (never commit values): POSTGRES_PASSWORD, one HL_PW_<ROLE> per database role (11), the ES256
+# key pair (HL_JWT_PRIVATE_KEY_PEM / HL_JWT_PUBLIC_KEY_PEM) and HL_PARTNER_MASTER_KEY. Provide them through an untracked
+# env file or your shell; see docs/LOCAL_DEVELOPMENT.md. No real AWS credential is needed or accepted: every AWS client
+# points at the moto emulator and the safety guard refuses non-local endpoints.
+#
+# Processing modes are explicit: the always-on loops (relay stages, worker, consumer, scheduler) are separate services.
+# An injected-clock seed (scripts/dev/seed_history.py) must run with `docker compose stop scheduler` first.
+name: habitloop
+
+x-service-env: &service-env
+  HL_ENV: local
+  HL_LOG_LEVEL: INFO
+  AWS_ACCESS_KEY_ID: local
+  AWS_SECRET_ACCESS_KEY: local
+  AWS_DEFAULT_REGION: us-east-1
+
+x-emulator-env: &emulator-env
+  HL_DYNAMODB_ENDPOINT: http://moto:5000
+  HL_SQS_ENDPOINT: http://moto:5000
+  HL_ANALYTICS_QUEUE_URL: http://moto:5000/123456789012/habitloop-analytics-queue
+  HL_ANALYTICS_DLQ_URL: http://moto:5000/123456789012/habitloop-analytics-dlq
+
+x-python-service: &python-service
+  restart: unless-stopped
+  networks: [habitloop]
+  read_only: true
+  tmpfs: [/tmp]
+
+# A long-running loop of the event pipeline (same image as the migration job; module and interval set per service).
+x-loop: &loop
+  restart: unless-stopped
+  networks: [habitloop]
+  read_only: true
+  tmpfs: [/tmp]
+  image: habitloop-pipeline:local
+  depends_on:
+    migrate: { condition: service_completed_successfully }
+    emulator-init: { condition: service_completed_successfully }
+
+services:
+  postgres:
+    image: postgres:17
+    restart: unless-stopped
+    networks: [habitloop]
+    environment:
+      POSTGRES_DB: habitloop
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD}
+      HL_PW_MIGRATOR: ${HL_PW_MIGRATOR:?set HL_PW_MIGRATOR}
+      HL_PW_SVC_USER: ${HL_PW_SVC_USER:?set HL_PW_SVC_USER}
+      HL_PW_SVC_ACTIVITY: ${HL_PW_SVC_ACTIVITY:?set HL_PW_SVC_ACTIVITY}
+      HL_PW_SVC_CHALLENGE: ${HL_PW_SVC_CHALLENGE:?set HL_PW_SVC_CHALLENGE}
+      HL_PW_SVC_INTEGRATION: ${HL_PW_SVC_INTEGRATION:?set HL_PW_SVC_INTEGRATION}
+      HL_PW_SVC_RECOMMENDATION: ${HL_PW_SVC_RECOMMENDATION:?set HL_PW_SVC_RECOMMENDATION}
+      HL_PW_SVC_RELAY: ${HL_PW_SVC_RELAY:?set HL_PW_SVC_RELAY}
+      HL_PW_SVC_SCHEDULER: ${HL_PW_SVC_SCHEDULER:?set HL_PW_SVC_SCHEDULER}
+      HL_PW_SVC_CHALLENGE_WORKER: ${HL_PW_SVC_CHALLENGE_WORKER:?set HL_PW_SVC_CHALLENGE_WORKER}
+      HL_PW_SVC_INTEGRATION_WORKER: ${HL_PW_SVC_INTEGRATION_WORKER:?set HL_PW_SVC_INTEGRATION_WORKER}
+      HL_PW_SVC_ANALYTICS_OPERATOR: ${HL_PW_SVC_ANALYTICS_OPERATOR:?set HL_PW_SVC_ANALYTICS_OPERATOR}
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+      - ../../infra/db/bootstrap.sql:/bootstrap/bootstrap.sql:ro
+      - ./initdb/10-bootstrap.sh:/docker-entrypoint-initdb.d/10-bootstrap.sh:ro
+    ports: ["127.0.0.1:54329:5432"]
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres -d habitloop"]
+      interval: 5s
+      timeout: 4s
+      retries: 20
+
+  moto:
+    image: motoserver/moto:5.2.6 # the version locked in uv.lock; record the digest at the first validated run
+    restart: unless-stopped
+    networks: [habitloop]
+    environment: { MOTO_PORT: "5000" }
+    ports: ["127.0.0.1:5000:5000"]
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request as u; u.urlopen('http://127.0.0.1:5000/moto-api/', timeout=3)"]
+      interval: 5s
+      timeout: 4s
+      retries: 20
+
+  migrate:
+    build: { context: ../.., dockerfile: local/compose/pipeline.Dockerfile }
+    image: habitloop-pipeline:local
+    networks: [habitloop]
+    depends_on: { postgres: { condition: service_healthy } }
+    environment:
+      <<: *service-env
+      HL_MIGRATOR_DB_URL: postgresql+psycopg://migrator:${HL_PW_MIGRATOR:?set HL_PW_MIGRATOR}@postgres:5432/habitloop
+    # Runs every service's migrations in the order of scripts/dev/_common.ps1 (idempotent: a second run is a no-op).
+    command: ["sh", "-c", "for s in user activity challenge integration recommendation; do alembic -c /app/services/$$s/alembic.ini upgrade head || exit 1; done"]
+    restart: "no"
+
+  # moto is in-memory: the DynamoDB table and the SQS queue/DLQ are (re)created on every start; idempotent.
+  emulator-init:
+    image: habitloop-pipeline:local
+    networks: [habitloop]
+    depends_on:
+      moto: { condition: service_healthy }
+      migrate: { condition: service_completed_successfully }
+    environment:
+      <<: [*service-env, *emulator-env]
+    command: ["python", "-m", "hl_analytics.ops", "init"]
+    restart: "no"
+
+  user:
+    <<: *python-service
+    build: { context: ../.., dockerfile: services/user/Dockerfile }
+    depends_on: { migrate: { condition: service_completed_successfully } }
+    environment:
+      <<: *service-env
+      HL_DB_URL: postgresql+psycopg://svc_user:${HL_PW_SVC_USER}@postgres:5432/habitloop
+      HL_JWT_PRIVATE_KEY_PEM: ${HL_JWT_PRIVATE_KEY_PEM:?set HL_JWT_PRIVATE_KEY_PEM (ES256 PEM)}
+    ports: ["127.0.0.1:8001:8001"]
+
+  activity:
+    <<: *python-service
+    build: { context: ../.., dockerfile: services/activity/Dockerfile }
+    depends_on: { migrate: { condition: service_completed_successfully } }
+    environment:
+      <<: *service-env
+      HL_DB_URL: postgresql+psycopg://svc_activity:${HL_PW_SVC_ACTIVITY}@postgres:5432/habitloop
+      HL_JWT_PUBLIC_KEY_PEM: ${HL_JWT_PUBLIC_KEY_PEM:?set HL_JWT_PUBLIC_KEY_PEM (public key only)}
+    ports: ["127.0.0.1:8002:8002"]
+
+  challenge:
+    <<: *python-service
+    build: { context: ../.., dockerfile: services/challenge/Dockerfile }
+    depends_on: { migrate: { condition: service_completed_successfully } }
+    environment:
+      <<: *service-env
+      HL_DB_URL: postgresql+psycopg://svc_challenge:${HL_PW_SVC_CHALLENGE}@postgres:5432/habitloop
+      HL_JWT_PUBLIC_KEY_PEM: ${HL_JWT_PUBLIC_KEY_PEM:?set HL_JWT_PUBLIC_KEY_PEM (public key only)}
+      HL_ACTIVITY_URL: http://activity:8002
+      HL_USER_URL: http://user:8001
+    ports: ["127.0.0.1:8003:8003"]
+
+  integration:
+    <<: *python-service
+    build: { context: ../.., dockerfile: services/integration/Dockerfile }
+    depends_on: { migrate: { condition: service_completed_successfully } }
+    environment:
+      <<: *service-env
+      HL_DB_URL: postgresql+psycopg://svc_integration:${HL_PW_SVC_INTEGRATION}@postgres:5432/habitloop
+      HL_JWT_PUBLIC_KEY_PEM: ${HL_JWT_PUBLIC_KEY_PEM:?set HL_JWT_PUBLIC_KEY_PEM (public key only)}
+      HL_ACTIVITY_URL: http://activity:8002
+      HL_PARTNER_MASTER_KEY: ${HL_PARTNER_MASTER_KEY:?set HL_PARTNER_MASTER_KEY (at least 32 characters)}
+    ports: ["127.0.0.1:8004:8004"]
+
+  analytics:
+    <<: *python-service
+    build: { context: ../.., dockerfile: services/analytics/Dockerfile }
+    depends_on:
+      moto: { condition: service_healthy }
+      emulator-init: { condition: service_completed_successfully }
+    environment:
+      <<: [*service-env, *emulator-env]
+      HL_JWT_PUBLIC_KEY_PEM: ${HL_JWT_PUBLIC_KEY_PEM:?set HL_JWT_PUBLIC_KEY_PEM (public key only)}
+    ports: ["127.0.0.1:8005:8005"]
+
+  recommendation:
+    <<: *python-service
+    build: { context: ../.., dockerfile: services/recommendation/Dockerfile }
+    depends_on: { migrate: { condition: service_completed_successfully } }
+    environment:
+      <<: *service-env
+      HL_DB_URL: postgresql+psycopg://svc_recommendation:${HL_PW_SVC_RECOMMENDATION}@postgres:5432/habitloop
+      HL_JWT_PUBLIC_KEY_PEM: ${HL_JWT_PUBLIC_KEY_PEM:?set HL_JWT_PUBLIC_KEY_PEM (public key only)}
+      HL_ACTIVITY_URL: http://activity:8002
+      HL_ANALYTICS_URL: http://analytics:8005
+    ports: ["127.0.0.1:8006:8006"]
+
+  # ---- event pipeline and scheduler: explicit, non-competing processing modes (one container per stage) ----
+  integration-relay:
+    <<: *loop
+    environment:
+      <<: [*service-env, *emulator-env]
+      HL_RELAY_DB_URL: postgresql+psycopg://svc_relay:${HL_PW_SVC_RELAY}@postgres:5432/habitloop
+      HL_INTEGRATION_WORKER_DB_URL: postgresql+psycopg://svc_integration_worker:${HL_PW_SVC_INTEGRATION_WORKER}@postgres:5432/habitloop
+    command: ["python", "-m", "hl_integration.relay", "--loop", "${HL_PIPELINE_INTERVAL:-1}"]
+
+  relay:
+    <<: *loop
+    environment:
+      <<: [*service-env, *emulator-env]
+      HL_RELAY_DB_URL: postgresql+psycopg://svc_relay:${HL_PW_SVC_RELAY}@postgres:5432/habitloop
+    command: ["python", "-m", "hl_activity.relay", "--loop", "${HL_PIPELINE_INTERVAL:-1}"]
+
+  worker:
+    <<: *loop
+    environment:
+      <<: *service-env
+      HL_WORKER_DB_URL: postgresql+psycopg://svc_challenge_worker:${HL_PW_SVC_CHALLENGE_WORKER}@postgres:5432/habitloop
+    command: ["python", "-m", "hl_challenge.worker", "--loop", "${HL_PIPELINE_INTERVAL:-1}"]
+
+  challenge-relay:
+    <<: *loop
+    environment:
+      <<: [*service-env, *emulator-env]
+      HL_RELAY_DB_URL: postgresql+psycopg://svc_relay:${HL_PW_SVC_RELAY}@postgres:5432/habitloop
+      HL_CHALLENGE_EVENTS_FILE: /var/lib/habitloop/events/challenge-events.jsonl
+    volumes: [challenge-events:/var/lib/habitloop/events]
+    command: ["python", "-m", "hl_challenge.relay", "--loop", "${HL_PIPELINE_INTERVAL:-1}"]
+
+  analytics-consumer:
+    <<: *loop
+    environment:
+      <<: [*service-env, *emulator-env]
+    command: ["python", "-m", "hl_analytics.consumer", "--loop", "${HL_PIPELINE_INTERVAL:-1}"]
+
+  scheduler:
+    <<: *loop
+    environment:
+      <<: *service-env
+      HL_SCHEDULER_DB_URL: postgresql+psycopg://svc_scheduler:${HL_PW_SVC_SCHEDULER}@postgres:5432/habitloop
+    command: ["python", "-m", "hl_activity.maintenance", "--loop", "${HL_SCHEDULER_INTERVAL:-30}"]
+
+  frontend:
+    build: { context: ../../frontend }
+    restart: unless-stopped
+    networks: [habitloop]
+    depends_on:
+      user: { condition: service_healthy }
+      activity: { condition: service_healthy }
+      challenge: { condition: service_healthy }
+      integration: { condition: service_healthy }
+      analytics: { condition: service_healthy }
+      recommendation: { condition: service_healthy }
+    environment:
+      HOST: 0.0.0.0
+      PORT: "3000"
+      # Must equal the origin the browser uses (SvelteKit CSRF origin check). 127.0.0.1 keeps the session cookie non-Secure.
+      ORIGIN: ${HL_FRONTEND_ORIGIN:-http://127.0.0.1:3000}
+      HL_SERVICE_URL_USER: http://user:8001
+      HL_SERVICE_URL_ACTIVITY: http://activity:8002
+      HL_SERVICE_URL_CHALLENGE: http://challenge:8003
+      HL_SERVICE_URL_INTEGRATION: http://integration:8004
+      HL_SERVICE_URL_ANALYTICS: http://analytics:8005
+      HL_SERVICE_URL_RECOMMENDATION: http://recommendation:8006
+    ports: ["127.0.0.1:3000:3000"]
+
+  # Routing-only stand-in for the cloud load balancer's /api/<service>/ rules. The browser never uses it (same-origin BFF).
+  gateway:
+    image: nginx:1.27-alpine
+    restart: unless-stopped
+    networks: [habitloop]
+    depends_on:
+      user: { condition: service_healthy }
+      activity: { condition: service_healthy }
+      challenge: { condition: service_healthy }
+      integration: { condition: service_healthy }
+      analytics: { condition: service_healthy }
+      recommendation: { condition: service_healthy }
+    volumes: ["../gateway/nginx.conf:/etc/nginx/nginx.conf:ro"]
+    ports: ["127.0.0.1:8080:8080"]
+    healthcheck:
+      test: ["CMD", "wget", "-q", "-O", "/dev/null", "http://127.0.0.1:8080/healthz"]
+      interval: 10s
+      timeout: 3s
+      retries: 5
+
+networks:
+  habitloop: {}
+
+volumes:
+  pgdata: {}
+  challenge-events: {}
