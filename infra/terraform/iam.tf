@@ -106,6 +106,13 @@ data "aws_iam_policy_document" "task" {
     }
   }
   dynamic "statement" {
+    for_each = contains(["relay", "challenge-relay"], each.key) ? [1] : []
+    content {
+      actions   = ["sqs:SendMessage", "sqs:GetQueueAttributes"]
+      resources = [aws_sqs_queue.analytics.arn]
+    }
+  }
+  dynamic "statement" {
     for_each = each.key == "analytics-consumer" ? [1] : []
     content {
       actions   = ["sqs:ReceiveMessage", "sqs:DeleteMessage", "sqs:GetQueueAttributes", "sqs:ChangeMessageVisibility"]
@@ -115,7 +122,7 @@ data "aws_iam_policy_document" "task" {
   dynamic "statement" {
     for_each = contains(["analytics", "analytics-consumer"], each.key) ? [1] : []
     content {
-      actions   = ["dynamodb:GetItem", "dynamodb:Query", "dynamodb:PutItem", "dynamodb:UpdateItem", "dynamodb:DeleteItem", "dynamodb:BatchGetItem", "dynamodb:TransactWriteItems"]
+      actions   = ["dynamodb:DescribeTable", "dynamodb:GetItem", "dynamodb:Query", "dynamodb:PutItem", "dynamodb:UpdateItem", "dynamodb:DeleteItem", "dynamodb:BatchGetItem", "dynamodb:TransactWriteItems"]
       resources = [aws_dynamodb_table.analytics.arn, "${aws_dynamodb_table.analytics.arn}/index/*"]
     }
   }

@@ -28,6 +28,12 @@ def _host(url: str) -> str:
     return (urlparse(url).hostname or "").lower()
 
 
+def cloud_mode(env: Mapping[str, str] | None = None) -> bool:
+    """True only in a deliberate cloud deployment (HL_ENV=aws plus the explicit runtime opt-in)."""
+    env = os.environ if env is None else env
+    return env.get("HL_ENV") == "aws" and env.get("HL_ALLOW_AWS_RUNTIME") == "1"
+
+
 def _check_cloud_mode(env: Mapping[str, str]) -> None:
     """Cloud mode is a deliberate, explicit opt-in and must look like a real deployment.
 

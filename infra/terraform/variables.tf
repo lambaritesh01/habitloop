@@ -116,9 +116,9 @@ variable "deploy_workloads" {
 }
 
 variable "web_rate_limit" {
-  description = "Requests per second ceiling of the public Web Function endpoint (direct mode)."
+  description = "Requests per second ceiling of the public Web Function endpoint (direct mode); the service accepts multiples of 100."
   type        = number
-  default     = 50
+  default     = 100
 }
 
 variable "web_max_environments" {

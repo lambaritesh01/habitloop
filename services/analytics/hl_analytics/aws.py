@@ -7,12 +7,20 @@ from urllib.parse import urlparse
 
 import boto3
 from botocore.config import Config
-from habitloop_common.guard import LocalSafetyError
+from habitloop_common.guard import LocalSafetyError, cloud_mode
 
 _LOOPBACK = {"127.0.0.1", "localhost", "::1", "moto"}
 
 
 def _client(service: str, endpoint: str | None) -> Any:
+    if cloud_mode() and not endpoint:  # deliberate cloud deployment: real AWS through the task role
+        import os
+
+        return boto3.client(
+            service,
+            region_name=os.environ.get("AWS_REGION", "us-east-1"),
+            config=Config(connect_timeout=3, read_timeout=25, retries={"max_attempts": 3}),
+        )
     if not endpoint or (urlparse(endpoint).hostname or "").lower() not in _LOOPBACK:
         raise LocalSafetyError(f"{service}: an explicit loopback emulator endpoint is required")
     return boto3.client(

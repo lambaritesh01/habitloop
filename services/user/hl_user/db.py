@@ -6,6 +6,7 @@ import logging
 from contextlib import AbstractContextManager
 
 from habitloop_common.auth import Principal
+from habitloop_common.db_iam import attach_iam_auth, iam_auth_enabled
 from habitloop_common.tenancy import system_transaction, tenant_transaction
 from sqlalchemy import create_engine, text
 from sqlalchemy.engine import Connection, Engine
@@ -22,6 +23,16 @@ class Database:
             pool_pre_ping=True,
             connect_args={"connect_timeout": 2},
         )
+        if (
+            iam_auth_enabled()
+        ):  # cloud mode only: a signed RDS IAM token instead of a stored password
+            import os
+
+            attach_iam_auth(
+                self.engine,
+                region=os.environ.get("AWS_REGION")
+                or os.environ.get("AWS_DEFAULT_REGION", "us-east-1"),
+            )
 
     def tenant(self, principal: Principal) -> AbstractContextManager[Connection]:
         """Transaction with the caller's tenant context (RLS-scoped)."""

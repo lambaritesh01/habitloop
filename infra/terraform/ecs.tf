@@ -35,9 +35,10 @@ locals {
     "relay" = {
       module = "hl_activity.relay"
       env = {
-        HL_RELAY_DB_URL      = local.db_url["relay"]
-        HL_EVENT_BUS_NAME    = aws_cloudwatch_event_bus.main.name
-        HL_ALLOW_AWS_PUBLISH = "1"
+        HL_RELAY_DB_URL        = local.db_url["relay"]
+        HL_EVENT_BUS_NAME      = aws_cloudwatch_event_bus.main.name
+        HL_ALLOW_AWS_PUBLISH   = "1"
+        HL_ANALYTICS_QUEUE_URL = aws_sqs_queue.analytics.url
       }
     }
     "worker" = {
@@ -47,9 +48,11 @@ locals {
     "challenge-relay" = {
       module = "hl_challenge.relay"
       env = {
-        HL_RELAY_DB_URL      = local.db_url["relay"]
-        HL_EVENT_BUS_NAME    = aws_cloudwatch_event_bus.main.name
-        HL_ALLOW_AWS_PUBLISH = "1"
+        HL_RELAY_DB_URL          = local.db_url["relay"]
+        HL_EVENT_BUS_NAME        = aws_cloudwatch_event_bus.main.name
+        HL_ALLOW_AWS_PUBLISH     = "1"
+        HL_ANALYTICS_QUEUE_URL   = aws_sqs_queue.analytics.url
+        HL_CHALLENGE_EVENTS_FILE = "/tmp/challenge-events.jsonl"
       }
     }
     "analytics-consumer" = {
@@ -160,7 +163,7 @@ resource "aws_ecs_task_definition" "workload" {
       name                   = each.key
       image                  = "${aws_ecr_repository.repo[each.value.repo].repository_url}:${each.value.repo == "pipeline" ? local.pipeline_tag : var.image_tag}"
       essential              = true
-      readonlyRootFilesystem = true
+      readonlyRootFilesystem = each.value.kind == "api" # loops write a scratch file under /tmp
       linuxParameters        = { initProcessEnabled = true }
       environment            = [for k, v in local.workload_env[each.key] : { name = k, value = v }]
       secrets = concat(

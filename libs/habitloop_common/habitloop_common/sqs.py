@@ -84,7 +84,14 @@ def build_sqs_client(env: Mapping[str, str] | None = None) -> Any:
     endpoint = env.get("HL_SQS_ENDPOINT", "")
     mode = env.get("HL_ENV", "local")
     if mode == "aws":
-        raise LocalSafetyError("HL_ENV=aws is not enabled in this phase")
+        # cloud mode (explicit opt-in, no emulator endpoint): a real SQS client (task role)
+        if env.get("HL_ALLOW_AWS_RUNTIME") != "1" or endpoint:
+            raise LocalSafetyError(
+                "cloud mode needs HL_ALLOW_AWS_RUNTIME=1 and no emulator endpoint"
+            )
+        import boto3
+
+        return boto3.client("sqs", region_name=env.get("AWS_REGION", "us-east-1"))
     if not endpoint or _host(endpoint) not in _LOOPBACK:
         raise LocalSafetyError("HL_SQS_ENDPOINT must point at a loopback emulator")
     import boto3

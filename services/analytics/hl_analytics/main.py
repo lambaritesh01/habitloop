@@ -12,6 +12,7 @@ from habitloop_common.auth import auth_settings_from
 from habitloop_common.checks import dynamodb_check
 from habitloop_common.clock import SystemClock
 from habitloop_common.config import SERVICES
+from habitloop_common.guard import cloud_mode
 from habitloop_common.metrics import EmfMetrics
 
 from .aws import dynamodb_client
@@ -36,7 +37,7 @@ def create_app() -> FastAPI:
     app.state.metrics = metrics
     app.state.auth_settings = auth_settings  # independent verification: public key only
     app.state.clock = SystemClock()
-    if settings.dynamodb_endpoint:
+    if settings.dynamodb_endpoint or cloud_mode():
         store = Store(dynamodb_client(settings.dynamodb_endpoint), settings.dynamodb_table)
         projector = Projector(store, app.state.clock, metrics)
         app.state.analytics_service = AnalyticsService(

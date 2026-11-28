@@ -69,11 +69,12 @@ def build_relay(
     *,
     before_ack: Any = None,
     max_attempts: int = 5,
+    transport: Any = None,
 ) -> OutboxRelay:
     return OutboxRelay(
         relay_db,
         "integration",
-        LocalLambdaTransport(handler, clock),
+        transport or LocalLambdaTransport(handler, clock),
         clock,
         before_ack=before_ack,
         max_attempts=max_attempts,
@@ -101,7 +102,14 @@ def main() -> int:
     clock = SystemClock()
     relay_db = Database(url, "integration.raw_events")
     handler = make_handler(build_processor(clock))
-    relay = build_relay(relay_db, handler, clock)
+    transport = None
+    from habitloop_common.guard import cloud_mode
+
+    if cloud_mode():  # deployed: publish to EventBridge; a rule invokes the real Lambda
+        from habitloop_common.eventbridge import build_eventbridge_transport
+
+        transport = build_eventbridge_transport(service="integration")
+    relay = build_relay(relay_db, handler, clock, transport=transport)
     try:
         while True:
             result = relay.run_once()

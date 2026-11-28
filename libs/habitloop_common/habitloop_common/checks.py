@@ -45,6 +45,26 @@ def database_check(settings: ServiceSettings) -> ReadinessCheck:
 
 def dynamodb_check(settings: ServiceSettings) -> ReadinessCheck:
     def check() -> bool:
+        from .guard import cloud_mode
+
+        if cloud_mode() and not settings.dynamodb_endpoint:
+            try:  # cloud: the real table must be describable (task role)
+                import os
+
+                import boto3
+                from botocore.config import Config
+
+                boto3.client(
+                    "dynamodb",
+                    region_name=os.environ.get("AWS_REGION", "us-east-1"),
+                    config=Config(connect_timeout=2, read_timeout=2, retries={"max_attempts": 0}),
+                ).describe_table(
+                    TableName=os.environ.get("HL_DYNAMODB_TABLE", "habitloop-analytics")
+                )
+                return True
+            except Exception as exc:
+                log.warning("dynamodb not ready", extra={"error_type": type(exc).__name__})
+                return False
         if not settings.dynamodb_endpoint:
             return False
         try:

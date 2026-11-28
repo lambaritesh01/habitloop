@@ -147,7 +147,12 @@ def main() -> int:
     settings = AnalyticsSettings()
     enforce_local_aws_guard()
     configure_logging("analytics-consumer", settings.env, settings.log_level)
-    if not (settings.dynamodb_endpoint and settings.sqs_endpoint and settings.analytics_queue_url):
+    from habitloop_common.guard import cloud_mode
+
+    cloud = cloud_mode()
+    if not settings.analytics_queue_url or (
+        not cloud and not (settings.dynamodb_endpoint and settings.sqs_endpoint)
+    ):
         log.error("HL_DYNAMODB_ENDPOINT, HL_SQS_ENDPOINT and HL_ANALYTICS_QUEUE_URL are required")
         return 2
     clock, metrics = SystemClock(), EmfMetrics("analytics")

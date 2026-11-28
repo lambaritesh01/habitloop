@@ -120,7 +120,7 @@ resource "aws_cloudwatch_event_rule" "partner_events" {
   event_bus_name = aws_cloudwatch_event_bus.main.name
   event_pattern = jsonencode({
     source      = ["habitloop.integration"]
-    detail-type = ["partner.event.received"]
+    detail-type = ["integration.event.received"]
   })
 }
 
