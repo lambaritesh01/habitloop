@@ -248,3 +248,54 @@ def test_workflow_actions_are_pinned_to_full_commit_shas_and_nothing_privileged(
             assert banned not in text, f"{path.name}: {banned}"
         assert "${{ secrets." not in text, f"{path.name}: repository secrets are not used"
         assert "retention-days" in text
+
+
+def test_runtime_imports_of_each_package_are_declared_dependencies() -> None:
+    """Per-service images install only that service's locked dependencies (a missing one crashed every service in CI)."""
+    import ast
+    import sys
+    import tomllib
+
+    alias = {
+        "jwt": "pyjwt",
+        "yaml": "pyyaml",
+        "starlette": "fastapi",
+        "botocore": "boto3",
+        "argon2": "argon2-cffi",
+    }
+    packages = [(REPO / "libs" / "habitloop_common", "habitloop_common")] + [
+        (REPO / "services" / s, f"hl_{s}") for s in SLUGS
+    ]
+    declared_common = {
+        re.split(r"[\[<>=]", d)[0].lower().replace("_", "-")
+        for d in tomllib.loads((packages[0][0] / "pyproject.toml").read_text("utf-8"))["project"][
+            "dependencies"
+        ]
+    }
+    for root, module in packages:
+        project = tomllib.loads((root / "pyproject.toml").read_text(encoding="utf-8"))["project"]
+        declared = {
+            re.split(r"[\[<>=]", d)[0].lower().replace("_", "-") for d in project["dependencies"]
+        }
+        if module != "habitloop_common":
+            declared |= declared_common
+        own = {"habitloop_common", module}
+        for py in (root / module).rglob("*.py"):
+            if py.name == "testing.py":  # test-support helper with dev-only imports
+                continue
+            for node in ast.walk(ast.parse(py.read_text(encoding="utf-8"))):
+                names = (
+                    [a.name for a in node.names]
+                    if isinstance(node, ast.Import)
+                    else [node.module or ""]
+                    if isinstance(node, ast.ImportFrom) and node.level == 0
+                    else []
+                )
+                for name in names:
+                    top = name.split(".")[0]
+                    if not top or top in sys.stdlib_module_names or top in own:
+                        continue
+                    if top.startswith("hl_") or top == "pytest":
+                        continue
+                    dep = alias.get(top, top).lower().replace("_", "-")
+                    assert dep in declared, f"{py.relative_to(REPO)} imports {top!r}, not declared"
