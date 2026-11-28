@@ -40,7 +40,7 @@ test.afterEach(async ({ page }, info) => {
 test('registration -> dashboard -> activities -> challenge -> wearable -> analytics -> recommendation', async ({
 	page
 }) => {
-	test.setTimeout(240_000);
+	test.setTimeout(720_000);
 	const dana = newPerson('Dana');
 
 	// 1 Registration and login
@@ -85,8 +85,12 @@ test('registration -> dashboard -> activities -> challenge -> wearable -> analyt
 	await expect(page.locator('hl-activity-summary').first()).toContainText('Done');
 
 	// 7 Participation COMPLETED (pipeline: relay + worker project the done day)
+	// (the challenge page does not poll: reload until the projected status shows the Completed badge)
 	await gotoReady(page, challengeUrl);
-	await expect(page.getByText(/Completed/).first()).toBeVisible({ timeout: 90_000 });
+	await expect(async () => {
+		await page.reload();
+		await expect(page.getByText('Completed ✓')).toBeVisible({ timeout: 4_000 });
+	}).toPass({ timeout: 120_000, intervals: [3_000] });
 
 	// 5 Explicit missed on a second habit
 	await createHabit(page, { name: 'Evening read', unit: 'pages', target: '1' });
@@ -108,15 +112,17 @@ test('registration -> dashboard -> activities -> challenge -> wearable -> analyt
 	await page.reload();
 	await expect(page.getByText(secret)).toHaveCount(0); // never shown again
 	await page.getByLabel(/Habit completed by device events/).selectOption({ label: 'Evening read' });
-	await page.getByRole('button', { name: /Link/i }).click();
+	await page.getByRole('button', { name: 'Link habit' }).click();
+	await expect(page.getByRole('button', { name: 'Change linked habit' })).toBeVisible();
 
 	// 9/10 Authenticated simulated wearable event -> the open dashboard updates WITHOUT a reload
 	await gotoReady(page, '/dashboard');
 	const before = await page.getByTestId('stat-today').innerText();
 	expect(await sendWearableEvent({ keyId, secret, value: 1, unit: 'pages' })).toBe(202);
+	// The day was explicitly MISSED; a device event within the 24 h late window turns it DONE, with no reload.
 	await expect(page.locator('hl-activity-summary', { hasText: 'Evening read' })).toContainText(
-		/Done|Missed/,
-		{ timeout: 60_000 }
+		'Done',
+		{ timeout: 90_000 }
 	);
 	await expect(page.getByTestId('refresh-status')).toContainText(/Up to date|Updated/, {
 		timeout: 60_000
@@ -130,16 +136,22 @@ test('registration -> dashboard -> activities -> challenge -> wearable -> analyt
 	// 12-15 Genuine recommendation (seeded legitimate history) and its acceptance
 	seedHistory(dana, 'Evening walk');
 	await gotoReady(page, '/recommendations');
-	await page
-		.getByRole('button', { name: /Check for suggestions|Generate/i })
-		.first()
-		.click();
-	await expect(page.getByText('Improve activity timing')).toBeVisible({ timeout: 90_000 });
-	await expect(page.getByText(/ranking score/i)).toBeVisible();
-	await page
-		.getByRole('button', { name: /Accept and update schedule/ })
-		.first()
-		.click();
-	await expect(page.getByText(/Schedule version 2/)).toBeVisible();
-	await expect(page.getByText(/taking effect on/)).toBeVisible();
+	// The seeded events reach Analytics through the pipeline: check again until the R1 suggestion appears.
+	const walk = page.locator('article', {
+		has: page.getByRole('heading', { name: 'Evening walk' })
+	});
+	await expect(async () => {
+		await walk.getByRole('button', { name: 'Check for suggestions' }).click();
+		await expect(page.getByText('Improve activity timing').first()).toBeVisible({
+			timeout: 10_000
+		});
+	}).toPass({ timeout: 180_000, intervals: [5_000] });
+	await expect(page.getByText(/ranking score/i).first()).toBeVisible();
+	await page.getByRole('button', { name: 'Accept and update schedule' }).first().click();
+	await expect(page.getByText(/Schedule version 2/).first()).toBeVisible();
+	await expect(page.getByText(/taking effect on/).first()).toBeVisible();
+	// Idempotent read-back: after a reload the accepted state and version are unchanged (no second version).
+	await page.reload();
+	await expect(page.getByText(/Schedule version 2/).first()).toBeVisible();
+	await expect(page.getByText(/Schedule version 3/)).toHaveCount(0);
 });

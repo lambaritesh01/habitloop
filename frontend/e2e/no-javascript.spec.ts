@@ -82,9 +82,10 @@ test('challenge invitation acceptance is a plain form post (administrator invite
 	const token =
 		(await admin.getByTestId('invite-secret').locator('code').nth(1).textContent())?.trim() ?? '';
 	expect(token.length).toBeGreaterThanOrEqual(20);
-	await member.goto('/register');
-	await member.getByLabel('I have an invitation').check();
-	await member.getByLabel('Invitation token').fill(token);
+	// Without JavaScript the radio cannot reveal the token field, so the member follows the share link, which
+	// pre-selects "I have an invitation" and pre-fills the token on the server.
+	await member.goto(`/register?invite=${encodeURIComponent(token)}`);
+	await expect(member.getByLabel('Invitation token')).toHaveValue(token);
 	await member.getByLabel('Display name').fill(m.name);
 	await member.getByLabel('Email').fill(m.email);
 	await member.getByLabel('Password', { exact: true }).fill(m.password);

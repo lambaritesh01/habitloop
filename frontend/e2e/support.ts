@@ -115,7 +115,7 @@ export function seedHistory(p: Person, habitName: string): void {
 				'-HabitName',
 				habitName
 			],
-			{ env, timeout: 240_000 }
+			{ env, timeout: 540_000 }
 		);
 		return;
 	}
@@ -130,7 +130,7 @@ export function seedHistory(p: Person, habitName: string): void {
 		execFileSync(
 			process.env.HL_SEED_PYTHON ?? 'python',
 			[path.join(repo, 'scripts/dev/seed_history.py'), '--habit-name', habitName],
-			{ env, timeout: 240_000 }
+			{ env, timeout: 540_000 }
 		);
 	} finally {
 		dc('start');
