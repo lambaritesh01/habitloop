@@ -4,25 +4,11 @@ A multi-tenant platform where people track habits, join public or private challe
 wearable / partner integrations. Built as a learning and case-study project (NAGP Case Study 3:
 *Community Challenge and Partner Integration Platform*).
 
-> **Status: all six backend services implemented locally: User (3A), Activity (3B), Challenge (3C), Integration (3D), Analytics (3E) and Recommendation (3F).**
-> Implemented: the **User Service** (registration by creating a tenant or redeeming a single-use
-> invitation, login, JWT authentication, tenant info, administrator-only invitations) backed by
-> PostgreSQL with forced row-level security, plus reusable authentication/tenancy plumbing for the
-> other services. The **Activity Service** adds habits, immutable schedule versions, scheduled
-> occurrences, manual logging with idempotency and late corrections, and lifecycle events in an outbox
-> (see [docs/ACTIVITY_SERVICE.md](docs/ACTIVITY_SERVICE.md)). The **Challenge Service** adds communities, public and
-> private challenges, invitations, a versioned progress ledger and a leaderboard, fed by Activity events through a
-> **local** outbox relay (see [docs/CHALLENGE_SERVICE.md](docs/CHALLENGE_SERVICE.md)). The **Integration Service** adds partner
-> connections, HMAC-authenticated wearable-event ingestion (with a synthetic simulator), the Lambda normalisation handler and an EventBridge adapter (application code only), see
-> [docs/INTEGRATION_SERVICE.md](docs/INTEGRATION_SERVICE.md). The **Analytics Service** adds idempotent event consumption into a rebuildable DynamoDB projection and read-only
-> analytics APIs (completion rate, weighted consistency, streaks, 8-week trend, tenant cohort, challenge progress and the Recommendation data contract), see
-> [docs/ANALYTICS_SERVICE.md](docs/ANALYTICS_SERVICE.md). The **Recommendation Service** adds deterministic, explainable schedule recommendations (rules R1-R3) with a recoverable,
-> idempotent acceptance through Activity, see [docs/RECOMMENDATION_SERVICE.md](docs/RECOMMENDATION_SERVICE.md); the frontend contract is in
-> [docs/FRONTEND_HANDOFF.md](docs/FRONTEND_HANDOFF.md). The **SvelteKit frontend (Phase 4)** is a functional same-origin backend-for-frontend with all
-> product screens, four Lit components, genuine form actions and rune-based state, see [docs/FRONTEND.md](docs/FRONTEND.md) and
-> [docs/DEMO_SCENARIO.md](docs/DEMO_SCENARIO.md); it is verified by unit tests and cookie-aware HTTP tests against the running native stack, **not** by a real browser
-> (Playwright specs are written but unexecuted). Docker/Compose files (now including the event pipeline, scheduler and emulator init) and a manual-only GitHub Actions workflow draft exist but have **not yet been built or run**. See
-> [docs/USER_SERVICE.md](docs/USER_SERVICE.md) and [docs/KNOWN_LIMITATIONS.md](docs/KNOWN_LIMITATIONS.md).
+> **Status: complete.** All six backend services, the SvelteKit frontend (Lit components, form actions), the Docker Compose stack, hosted-runner browser tests (21 of 21) and a temporary AWS deployment are implemented.
+> The AWS deployment (Terraform, ECS Fargate, RDS, DynamoDB, EventBridge, SQS, Lambda) was validated over HTTPS at API level. **CloudFront is not part of it**: AWS requires account verification before CloudFront can be used, so the
+> frontend is served from a Lambda Web Function regional HTTPS endpoint, which is **not a CDN**. See [docs/AWS_DEPLOYED_ARCHITECTURE.md](docs/AWS_DEPLOYED_ARCHITECTURE.md), [docs/AWS_DEPLOYMENT.md](docs/AWS_DEPLOYMENT.md)
+> and [docs/KNOWN_LIMITATIONS.md](docs/KNOWN_LIMITATIONS.md). Per-service guides: [User](docs/USER_SERVICE.md), [Activity](docs/ACTIVITY_SERVICE.md), [Challenge](docs/CHALLENGE_SERVICE.md),
+> [Integration](docs/INTEGRATION_SERVICE.md), [Analytics](docs/ANALYTICS_SERVICE.md), [Recommendation](docs/RECOMMENDATION_SERVICE.md); frontend: [docs/FRONTEND.md](docs/FRONTEND.md); walkthrough: [docs/DEMO_SCENARIO.md](docs/DEMO_SCENARIO.md).
 
 ## Architecture in brief
 
@@ -40,9 +26,8 @@ wearable / partner integrations. Built as a learning and case-study project (NAG
 - **Frontend:** SvelteKit (Svelte 5 runes, TypeScript) with Lit web components. Built with
   `adapter-node`: static output (`build/client`, `build/prerendered`) is designed to be hosted from
   object storage behind a CDN while the Node server runtime executes genuine form actions.
-- **Planned (not implemented):** transactional outbox, event-driven processing pipeline, DynamoDB
-  analytics projection, AWS deployment. Nothing in this repository deploys to or calls AWS; local
-  mode refuses to start if real AWS credentials or endpoints are configured.
+- **Event pipeline:** transactional outbox, EventBridge, a Python Lambda, SQS and an idempotent DynamoDB analytics projection. Locally everything runs against an emulator; cloud mode is an explicit opt-in (`HL_ALLOW_AWS_RUNTIME=1`) and local mode refuses real AWS credentials or endpoints.
+- **Deployment:** `infra/terraform` (VPC, ECS Fargate, RDS with IAM authentication, ALB, DynamoDB, EventBridge, SQS, Lambda, ECR, CloudWatch).
 
 ## Repository layout
 
@@ -51,11 +36,11 @@ libs/habitloop_common/   shared plumbing only: settings, logging, errors, health
 services/<service>/      one FastAPI app per service (own pyproject, Dockerfile, Alembic, tests)
 frontend/                SvelteKit app, Lit components, Vitest tests, form-action verification
 infra/db/bootstrap.sql   idempotent roles / schemas / privileges
-infra/terraform/         (placeholder - infrastructure arrives in a later phase)
-lambdas/                 (placeholder - event handlers arrive with the event pipeline)
-simulator/               (placeholder - partner simulator)
-local/compose/           preliminary Docker Compose stack (UNVALIDATED)
-local/gateway/           nginx path-routing stand-in for the load balancer (UNVALIDATED)
+infra/terraform/         AWS infrastructure (Terraform); infra/builder: temporary image builder
+lambdas/                 partner-event normalisation Lambda
+simulator/               synthetic wearable / partner event simulator
+local/compose/           Docker Compose stack (built and run on a hosted runner)
+local/gateway/           nginx path-routing stand-in for the load balancer
 scripts/dev/             PowerShell/Python helpers for native development
 tests/                   cross-cutting tests (guard, script consistency, database, compose static)
 docs/                    VERSIONS, LOCAL_DEVELOPMENT, KNOWN_LIMITATIONS
@@ -95,7 +80,7 @@ open http://127.0.0.1:3000
 docker compose -f local/compose/docker-compose.yml down -v --remove-orphans
 ```
 
-Details, ports and processing modes: [docs/DOCKER_COMPOSE.md](docs/DOCKER_COMPOSE.md). AWS deployment proposal (not deployed): [docs/AWS_DEPLOYMENT.md](docs/AWS_DEPLOYMENT.md). The stack was built and run on a GitHub-hosted runner; see [docs/KNOWN_LIMITATIONS.md](docs/KNOWN_LIMITATIONS.md) for what has and has not been verified.
+Details, ports and processing modes: [docs/DOCKER_COMPOSE.md](docs/DOCKER_COMPOSE.md). AWS deployment: [docs/AWS_DEPLOYMENT.md](docs/AWS_DEPLOYMENT.md) and [docs/AWS_DEPLOYED_ARCHITECTURE.md](docs/AWS_DEPLOYED_ARCHITECTURE.md). The stack was built and run on a GitHub-hosted runner; see [docs/KNOWN_LIMITATIONS.md](docs/KNOWN_LIMITATIONS.md) for what has and has not been verified.
 
 ## API documentation (OpenAPI)
 

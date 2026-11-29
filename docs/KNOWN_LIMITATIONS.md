@@ -1,5 +1,14 @@
 # Known limitations and deferred validation
 
+## Current status and disclosures (supersedes older notes below where they conflict)
+
+* **CloudFront verification blocker (mandatory requirement outstanding).** AWS refuses to create CloudFront distributions in the personal account until it is verified through an AWS Support case. The deployed frontend therefore uses the AWS-managed regional HTTPS endpoint of a Lambda Web Function (`frontend_mode = "direct"`). **A regional endpoint is not a CDN**: no edge caching, no global distribution, no WAF association. The CloudFront mode remains in Terraform and is restored by changing one variable once the account is verified. Prerendered-page security headers are then provided by the application, not by a CDN policy.
+* **Deployed and validated (temporary):** the stack ran in AWS us-east-1 for a seven-day review window; 39 cloud checks (HTTP/API/form POST, signed wearable event, EventBridge, Lambda, SQS, DynamoDB, tenant isolation) and a genuine R1 recommendation flow passed. This was **not** a browser test of the deployed system; browser tests ran on Docker Compose on a hosted runner (21 of 21).
+* Not verified in AWS: deliberate failure injection (retries, DLQ behaviour were configured per documentation; one real redrive occurred and was fixed), Web Function pricing, load and autoscaling under load, penetration testing. No WAF and no per-IP rate limiting (the endpoint has a rate ceiling of 100 requests per second).
+* Terraform plans and applies were run against the real account; the older statements below that say "no AWS call was made", "nothing is deployed" or "not validated" describe earlier phases.
+* The repository has no licence file yet; the choice is left to the owner.
+
+
 ## Not implemented (by design in this phase)
 * Product features beyond the six backend services and the Phase 4 frontend (all implemented locally); see FRONTEND.md for what the frontend does and does not verify.
   Tenant isolation is demonstrated for User, Activity, Challenge, Integration, Analytics and Recommendation data (Recommendation: forced RLS on tenant AND user, tested as the runtime role).
