@@ -69,3 +69,6 @@ frontend/e2e-screenshots/
 
 infra/smoke/**/*.zip
 infra/smoke/**/.terraform/
+
+# Owner submission screenshots (contain account identifiers; review/redact before any publication)
+Submision/

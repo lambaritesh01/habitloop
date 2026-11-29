@@ -6,7 +6,7 @@ wearable / partner integrations. Built as a learning and case-study project (NAG
 
 > **Status: complete.** All six backend services, the SvelteKit frontend (Lit components, form actions), the Docker Compose stack, hosted-runner browser tests (21 of 21) and a temporary AWS deployment are implemented.
 > The AWS deployment (Terraform, ECS Fargate, RDS, DynamoDB, EventBridge, SQS, Lambda) was validated over HTTPS at API level. **CloudFront is not part of it**: AWS requires account verification before CloudFront can be used, so the
-> frontend is served from a Lambda Web Function regional HTTPS endpoint, which is **not a CDN**. See [docs/AWS_DEPLOYED_ARCHITECTURE.md](docs/AWS_DEPLOYED_ARCHITECTURE.md), [docs/AWS_DEPLOYMENT.md](docs/AWS_DEPLOYMENT.md)
+> frontend is served from a Lambda Web Function regional HTTPS endpoint, which is **not a CDN**. See [docs/AWS_DEPLOYED_ARCHITECTURE.md](docs/AWS_DEPLOYED_ARCHITECTURE.md), [docs/OBSERVABILITY.md](docs/OBSERVABILITY.md), [docs/AWS_DEPLOYMENT.md](docs/AWS_DEPLOYMENT.md)
 > and [docs/KNOWN_LIMITATIONS.md](docs/KNOWN_LIMITATIONS.md). Per-service guides: [User](docs/USER_SERVICE.md), [Activity](docs/ACTIVITY_SERVICE.md), [Challenge](docs/CHALLENGE_SERVICE.md),
 > [Integration](docs/INTEGRATION_SERVICE.md), [Analytics](docs/ANALYTICS_SERVICE.md), [Recommendation](docs/RECOMMENDATION_SERVICE.md); frontend: [docs/FRONTEND.md](docs/FRONTEND.md); walkthrough: [docs/DEMO_SCENARIO.md](docs/DEMO_SCENARIO.md).
 
@@ -108,6 +108,21 @@ The suite covers JavaScript-disabled form submissions, the four Lit components, 
 .\scripts\dev\stack.ps1 up -Native     # then frontend.ps1 native: HTTP suites on the disposable DB habitloop_native
 .\scripts\dev\scan.ps1                 # secret / identifier hygiene scan before committing
 ```
+
+## What was verified, and where
+
+| Level | What ran | Evidence |
+|---|---|---|
+| Local / native | unit (392), integration (953, disposable PostgreSQL), lint and type checks, native HTTP suites | `scripts/dev/test.ps1`, `docs/LOCAL_DEVELOPMENT.md` |
+| Docker Compose + hosted browser | Compose stack built and run on a GitHub-hosted runner; 21 Playwright tests (including axe-core checks and the full walkthrough) against **Docker Compose** | `.github/workflows/compose-e2e.yml` (manual trigger only) |
+| Cloud HTTP/API | 39 automated checks and a recommendation run against the **deployed AWS** application (`scripts/deploy/cloud_validate.py`); no browser involved | `docs/AWS_DEPLOYED_ARCHITECTURE.md` |
+| Owner browser validation | registration, activities, wearable event, dashboard refresh, DONE/MISSED, challenges, analytics performed manually in a browser on the **deployed AWS** application | screenshots supplied with the submission (not part of this repository) |
+
+The hosted-runner browser tests were **not** executed against the AWS deployment. Monitoring and alerting are described in [docs/OBSERVABILITY.md](docs/OBSERVABILITY.md); the rendered network diagram is [docs/diagrams/habitloop-aws-network.png](docs/diagrams/habitloop-aws-network.png).
+
+## Licence
+
+MIT, see [LICENSE](LICENSE). Third-party notices: [docs/THIRD_PARTY_NOTICES.md](docs/THIRD_PARTY_NOTICES.md).
 
 ## Security notes
 
