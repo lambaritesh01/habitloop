@@ -10,7 +10,7 @@ Everything here is defined in `infra/terraform/observability.tf` and `infra/terr
 | API failures | ALB `HTTPCode_Target_5XX_Count` | `habitloop-alb-5xx` (existing) | 5 or more 5xx in 5 minutes |
 | Unhealthy targets | ALB `UnHealthyHostCount` per target group | `habitloop-<service>-unhealthy` x6 (existing) | at least 1 unhealthy host for 3 minutes |
 | Authentication failures | The services write an EMF line with `"AuthFailure": 1` (reason is an EMF dimension, so a direct alarm would need one per reason). A **log metric filter** (`{ $.AuthFailure = 1 }`) on the six API log groups produces ONE counter `HabitLoop/Derived AuthFailures` | `habitloop-auth-failures` | 10 or more failures in 5 minutes: above ordinary typos (the User service also locks accounts), low enough to flag credential stuffing or a broken client. No failures is not a breach |
-| Main analytics queue backlog (age; depth is graphed but **not alarmed**) | SQS `ApproximateAgeOfOldestMessage` on the analytics queue; depth (`ApproximateNumberOfMessagesVisible`) is on the dashboard | `habitloop-analytics-queue-age` | older than 300 s for 3 consecutive minutes. The consumer polls continuously, so the oldest message should be seconds old; age (not depth) shows a stuck or stopped consumer |
+| Main analytics queue backlog (age and depth) | SQS `ApproximateAgeOfOldestMessage` and `ApproximateNumberOfMessagesVisible` on the analytics queue | `habitloop-analytics-queue-age` and `habitloop-analytics-queue-depth` | **age:** older than 300 s for 3 consecutive minutes. **depth:** 50 or more visible messages in 5 of 5 consecutive one-minute periods (the consumer keeps the queue near zero, so a sustained pile-up means it is not keeping up; depth catches a burst of young messages that age would miss; no data is not a breach). The consumer polls continuously, so the oldest message should be seconds old; age (not depth) shows a stuck or stopped consumer |
 | Dead-letter queue backlog | SQS `ApproximateNumberOfMessagesVisible` on both DLQs | `habitloop-analytics-dlq-not-empty`, `habitloop-processor-dlq-not-empty` (existing) | any message |
 | Event-processor failures | Lambda `Errors` | `habitloop-processor-errors` (existing) | 1 or more in 5 minutes |
 | Database load | RDS `CPUUtilization` | `habitloop-rds-cpu` (existing) | 80 % for 10 minutes |
@@ -28,12 +28,12 @@ The pattern was tested with `events test-event-pattern`: a crashed service task 
 
 ## Alert delivery (verified 2026-11-29)
 
-All 15 custom alarms publish to SNS topic `habitloop-alerts`. An e-mail subscription to the owner's personal address was added through Terraform and **confirmed by the owner** (topic attributes: 1 confirmed, 0 pending). Two controlled tests were run; they test different things:
+All 16 custom alarms publish to SNS topic `habitloop-alerts`. An e-mail subscription to the owner's personal address was added through Terraform and **confirmed by the owner** (topic attributes: 1 confirmed, 0 pending). Two controlled tests were run; they test different things:
 
 1. **Notification-channel test:** a message published directly to the topic (not an alarm). SNS accepted it (MessageId returned). This proves the subscription and topic accept and route a message.
-2. **Alarm-to-notification test:** `set-alarm-state` forced the `habitloop-analytics-queue-age` alarm to ALARM with a reason stating it was a controlled test; CloudWatch recorded `StateUpdate OK -> ALARM` and `Action: Successfully executed action ... habitloop-alerts`, then the alarm returned to OK on its own because the real metric stayed healthy. This proves the alarm action path to SNS. It does not prove that the underlying metric would breach in a real incident.
+2. **Alarm-to-notification test:** `set-alarm-state` forced the `habitloop-analytics-queue-age` alarm to ALARM with a reason stating it was a controlled test; CloudWatch recorded `StateUpdate OK -> ALARM` and `Action: Successfully executed action ... habitloop-alerts`, then the alarm returned to OK on its own because the real metric stayed healthy. The owner confirmed receipt of the direct channel-test e-mail and of the CloudWatch ALARM e-mail (so CloudWatch to SNS to the personal inbox is verified end to end through the controlled test); receipt of the OK recovery e-mail is unconfirmed. It does not prove that the underlying metric would breach in a real incident.
 
-What was **not** verified by tooling: that the e-mails arrived in the inbox (AWS does not expose e-mail delivery here; only the owner can confirm receipt), and no real fault was injected. No outage or traffic was generated.
+Not verified: receipt of the OK recovery e-mail, and no real fault was injected. No outage or traffic was generated. The depth alarm was added afterwards and was NOT part of the notification tests (it uses the same SNS action as the others).
 
 ## Cost
 
@@ -44,4 +44,4 @@ Four additional alarms, one derived custom metric and one small log group: well 
 * No alarm on service restarts beyond the task-failure rule; no Container Insights; no distributed tracing.
 * Latency is measured at the load balancer (the Web Function endpoint is not instrumented separately).
 * The alarms were created in `INSUFFICIENT_DATA` and moved to `OK`; a real firing was not provoked. Notification and alarm-action paths were verified by the two controlled tests above; inbox receipt is owner-confirmed only.
-* There is no alarm on main-queue **depth** (age is alarmed, depth is only on the dashboard) and no container **restart counter**: the ECS rule detects failed or crashed service tasks, which ECS replaces rather than restarts in place.
+* There is no container **restart counter**: the ECS rule detects failed or crashed service tasks, which ECS replaces rather than restarts in place.

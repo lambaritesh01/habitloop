@@ -72,6 +72,25 @@ resource "aws_cloudwatch_metric_alarm" "analytics_queue_age" {
   alarm_actions       = [aws_sns_topic.alerts.arn]
 }
 
+# Depth complements age: a burst of events can pile up (many messages, still young) before any message is old. The consumer
+# normally keeps the queue near zero, so 50 visible messages sustained for 5 consecutive minutes means it is not keeping up.
+# Five one-minute periods all breaching avoids alerting on a short burst; no data is not a breach.
+resource "aws_cloudwatch_metric_alarm" "analytics_queue_depth" {
+  alarm_name          = "${var.name}-analytics-queue-depth"
+  alarm_description   = "50 or more messages waiting in the analytics queue for 5 consecutive minutes (consumer not keeping up)"
+  namespace           = "AWS/SQS"
+  metric_name         = "ApproximateNumberOfMessagesVisible"
+  dimensions          = { QueueName = aws_sqs_queue.analytics.name }
+  statistic           = "Maximum"
+  period              = 60
+  evaluation_periods  = 5
+  datapoints_to_alarm = 5
+  threshold           = 50
+  comparison_operator = "GreaterThanOrEqualToThreshold"
+  treat_missing_data  = "notBreaching"
+  alarm_actions       = [aws_sns_topic.alerts.arn]
+}
+
 # --- Unexpected ECS task failure -------------------------------------------------------------------------------
 # ECS emits "ECS Task State Change" events. Only service tasks that stop with stopCode EssentialContainerExited (the
 # container crashed or exited) or TaskFailedToStart count. Normal scale-in, deployments and rollbacks stop tasks with

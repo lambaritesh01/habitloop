@@ -90,7 +90,7 @@ AWS console screenshots cannot be produced by the tooling used here. Capture: VP
 
 ### Monitoring coverage (updated 2026-11-29; details in [OBSERVABILITY.md](OBSERVABILITY.md))
 
-* **Alarms (15 custom plus 20 autoscaling):** ALB 5xx, p95 latency, per-service unhealthy hosts, authentication failures (log metric filter), analytics queue age, both DLQs, event-processor Lambda errors, ECS service task failure, RDS CPU.
+* **Alarms (16 custom plus 20 autoscaling):** ALB 5xx, p95 latency, per-service unhealthy hosts, authentication failures (log metric filter), analytics queue age and depth, both DLQs, event-processor Lambda errors, ECS service task failure, RDS CPU.
 * **Metrics:** AWS/ApplicationELB, ECS, RDS, SQS, Lambda, the custom `HabitLoop` namespace and the derived `HabitLoop/Derived AuthFailures`. Container Insights is off.
 * **Logs:** JSON logs per service (7-day retention), Lambda logs, ECS task-failure events; the two Web Function log groups have no expiry (teardown checklist).
 * **Notification delivery:** all alarm actions publish to SNS topic `habitloop-alerts`; the owner's personal e-mail subscription is confirmed; the channel and the alarm-to-SNS action path were verified with two controlled tests (see OBSERVABILITY.md); inbox receipt is owner-confirmed.
