@@ -125,6 +125,36 @@ resource "aws_cloudwatch_dashboard" "main" {
           metrics = [["AWS/RDS", "DatabaseConnections", "DBInstanceIdentifier", aws_db_instance.main.identifier], [".", "CPUUtilization", ".", "."]]
           stat    = "Average", period = 60
         }
+      },
+      {
+        type = "metric", x = 0, y = 12, width = 12, height = 6
+        properties = {
+          title   = "ALB p95 target response time (s)"
+          region  = var.region
+          metrics = [["AWS/ApplicationELB", "TargetResponseTime", "LoadBalancer", aws_lb.main.arn_suffix]]
+          stat    = "p95", period = 60
+        }
+      },
+      {
+        type = "metric", x = 12, y = 12, width = 12, height = 6
+        properties = {
+          title   = "Analytics queue age (s) and auth failures"
+          region  = var.region
+          metrics = [["AWS/SQS", "ApproximateAgeOfOldestMessage", "QueueName", aws_sqs_queue.analytics.name], ["HabitLoop/Derived", "AuthFailures", { stat = "Sum", yAxis = "right" }]]
+          stat    = "Maximum", period = 60
+        }
+      },
+      {
+        type = "alarm", x = 0, y = 18, width = 24, height = 4
+        properties = {
+          title = "Application alarms"
+          alarms = [
+            aws_cloudwatch_metric_alarm.alb_5xx.arn, aws_cloudwatch_metric_alarm.alb_latency_p95.arn,
+            aws_cloudwatch_metric_alarm.auth_failures.arn, aws_cloudwatch_metric_alarm.analytics_queue_age.arn,
+            aws_cloudwatch_metric_alarm.ecs_task_failure.arn, aws_cloudwatch_metric_alarm.rds_cpu.arn,
+            aws_cloudwatch_metric_alarm.lambda_errors.arn
+          ]
+        }
       }
     ]
   })
