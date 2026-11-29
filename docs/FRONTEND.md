@@ -6,10 +6,7 @@ backend APIs. No CORS is configured anywhere and none was added.
 
 > **Verification status (read this first).** Verified: type-check, lint, unit/component tests, a production build,
 > and cookie-aware **HTTP-level** tests of the real server routes and form actions against the running native stack
-> (`tests/native`). **Not verified:** anything that needs a real browser – visual rendering, Lit hydration in a
-> browser, accessibility audits, JavaScript-enabled behaviour, responsive layout, and the JavaScript-disabled
-> behaviour *in a browser* (the Playwright specs in `frontend/e2e` are written but **never executed**: no browser was
-> downloaded). Docker Compose and every cloud behaviour are also unexecuted.
+> (`tests/native`). Browser behaviour (visual rendering, Lit hydration, accessibility, JavaScript-enabled behaviour, responsive layout, JavaScript-disabled forms) is covered by the Playwright specs in `frontend/e2e`, which passed 21 of 21 on a GitHub-hosted runner against Docker Compose. They were not run against the AWS deployment, and nothing was browser-tested on the developer laptop by automation.
 
 ## 1. Request flow
 
@@ -136,7 +133,7 @@ request (status may read `ACCEPTING`, Dismiss hidden); repeated accepts are idem
 | Unit/component | `frontend.ps1 test` | Vitest + jsdom (Lit components, rune state, validation, session, API mapping, polling) |
 | Form-action smoke (no backend) | `frontend.ps1 verify` | spawns the built server |
 | **Native HTTP** | `frontend.ps1 native` | real server + real services; needs `stack.ps1 up` |
-| Browser | `npm run test:e2e` | **written, not executed** |
+| Browser | `npm run test:e2e` | executed in CI against Docker Compose (21 of 21 passed on a hosted runner) |
 
 The native suite uses a cookie-aware HTTP client that submits forms exactly as a browser does **with JavaScript disabled**
 (urlencoded POST, `Origin`, `Accept: text/html`). That proves server-side behaviour; it is **not** a real browser run.

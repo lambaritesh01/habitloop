@@ -61,12 +61,10 @@
   production task size.
 * Infrastructure as code and any AWS deployment.
 
-## Not yet executed / validated
-* **Docker builds and Docker Compose runtime.** The Dockerfiles, Compose file and nginx config were
-  written without a container runtime and only checked statically. Image tags are unverified.
-* **Playwright end-to-end tests.** The runner is installed but no browser was downloaded; the spec in
-  `frontend/e2e` has never run.
-* **CI.** No GitHub Actions workflow exists or has run.
+## Validation status of containers, browser tests and CI (updated for submission)
+* **Docker builds and Docker Compose runtime.** Built and run on a GitHub-hosted Linux runner (manual workflow `compose-e2e.yml`); never run on the developer laptop, which has no container runtime.
+* **Playwright end-to-end tests.** 21 of 21 passed on the hosted runner against Docker Compose. They were not run against the AWS deployment.
+* **CI.** One manual-only (`workflow_dispatch`) workflow exists; there is no automatic CI on push.
 
 ## Behaviours to be aware of
 * A schedule edit removes old-zone OPEN days that would overlap the new first day. An OPEN occurrence that
@@ -94,8 +92,8 @@
 
 ## Phase 6A (container and CI readiness, static only)
 
-* The Compose stack now also defines the migration job, the emulator-init job, the five pipeline loops and the occurrence scheduler, with explicit processing intervals (`HL_PIPELINE_INTERVAL`, `HL_SCHEDULER_INTERVAL`) and health-gated start order. **It has still never been built or run**: `tests/test_compose_static.py` proves internal consistency (role passwords vs `bootstrap.sql`, URLs vs the service registry, public key only on verifying services, loopback ports, no real AWS endpoints), not that containers start.
-* `.github/workflows/compose-e2e.yml` is a draft with a manual trigger only (`workflow_dispatch`). It has never run. Browser (Playwright) and accessibility checks have not executed anywhere; accessibility beyond roles/labels needs an additional package (not installed).
+* The Compose stack now also defines the migration job, the emulator-init job, the five pipeline loops and the occurrence scheduler, with explicit processing intervals (`HL_PIPELINE_INTERVAL`, `HL_SCHEDULER_INTERVAL`) and health-gated start order. **At that stage it had not yet been built or run (later validated on a hosted runner, see DOCKER_COMPOSE.md)**: `tests/test_compose_static.py` proves internal consistency (role passwords vs `bootstrap.sql`, URLs vs the service registry, public key only on verifying services, loopback ports, no real AWS endpoints), not that containers start.
+* `.github/workflows/compose-e2e.yml` has a manual trigger only (`workflow_dispatch`). It ran successfully on a hosted runner (21 of 21 Playwright tests, including axe accessibility checks, against Docker Compose); it was not run against the AWS deployment and the Compose stack was never run on the developer laptop.
 * The injected-clock seeder (`scripts/dev/seed_history.py`) runs on Linux (role passwords from `HL_PW_*`, host from `HL_PG_HOST`); with Compose the scheduler container must be stopped around it (the Playwright helper does this when `HL_COMPOSE_FILE` is set).
 * (Resolved) The repository is licensed MIT. `psycopg` is LGPL-3.0 (dynamic use), `certifi` MPL-2.0.
 * Cohort privacy rules are final (tenant-only, minimum three distinct users, insufficient-data below it, no filters, private habits owner-only); the collusion caveat with a minimum of three remains accepted and documented.
@@ -112,7 +110,7 @@
 
 ## Phase 6C final result and Phase 7 preparation
 * The complete browser walkthrough passed on a GitHub-hosted runner against the Compose stack (21 of 21 Playwright tests, including the Linux history seeding, the genuine R1 recommendation, its acceptance as schedule version 2 effective at the next local midnight, and the idempotent read-back). Passing commit: `d60bce0`; later commits (RDS IAM-auth hook, origin-verify guard, Terraform, documentation) have not been run in CI.
-* Terraform under `infra/terraform` and [AWS_DEPLOYMENT.md](AWS_DEPLOYMENT.md) are a proposal: Terraform has never been validated, no AWS call was made, and the RDS IAM-auth hook and the CloudFront origin-verify guard are unit-tested only. No deployed-application evidence exists.
+* Terraform under `infra/terraform` was applied to a personal AWS account for a temporary deployment (see [AWS_DEPLOYED_ARCHITECTURE.md](AWS_DEPLOYED_ARCHITECTURE.md)). The CloudFront/S3 hosting variant (`frontend_mode = "cloudfront"`) was never deployed or tested because AWS required account verification; the CloudFront origin-verify guard is unit-tested only.
 
 ## AWS readiness (Phase 8 preparation)
 * Terraform passes `fmt` and `validate` offline; no plan, apply or AWS call has happened, and nothing is deployed. Free-plan eligibility (Fargate, NAT, CodeBuild, Lambda Web Functions), Web Function pricing, the CloudFront form-POST round trip, the pinned-CA call from Lambda to the ALB, IAM-token database logins and the RDS bootstrap are unverified (see docs/AWS_DEPLOYMENT.md, smoke tests).

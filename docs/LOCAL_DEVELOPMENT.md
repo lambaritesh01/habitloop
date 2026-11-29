@@ -78,15 +78,14 @@ scrub the inherited environment before launching anything. No AWS credentials ar
   server-side (requires `frontend.ps1 build` first).
 * **Test isolation (Phase 5).** `test.ps1 -Integration` never touches the demonstration database `habitloop`: it creates a run-scoped `habitloop_test_<id>` (bootstrap + migrations), runs pytest against it under a bounded timeout (`-TimeoutMinutes`, default 45; only this run's own process tree is stopped) and drops it in a `finally` block. A crash that skips cleanup leaves an idle database that `testdb.ps1 prune` removes (dry run first; databases with a live connection are skipped, so another active run is never disturbed). The native HTTP suites run against `stack.ps1 up -Native` (database `habitloop_native`); their global setup refuses a stack bound to any other database. Drop it afterwards with `stack.ps1 down -DropNative`. Earlier phases left ~760 tenants and ~12 000 outbox rows in the single shared database, and one backend run then took over 40 minutes with failures that were never identified; the cause is correlated with that accumulation, not proven.
 * `frontend.ps1 native` - the **native HTTP integration suite** (`frontend/tests/native`): real SvelteKit server + real services + real pipeline, cookie-aware form posts without JavaScript. Needs `frontend.ps1 build` and `stack.ps1 up`.
-* Playwright specs exist in `frontend/e2e` (walkthrough, JavaScript-disabled forms, Lit components, browser security) but have **not** been run (no browser downloaded).
+* Playwright specs exist in `frontend/e2e` (walkthrough, JavaScript-disabled forms, Lit components, browser security) and passed 21 of 21 on a GitHub-hosted runner against Docker Compose (not run on this machine).
 * Activity Service: schedule maths unit tests (DST gaps and folds, 23/25-hour days, zone changes), then API,
   state-machine, idempotency, concurrency, event-contract and database-isolation tests against the real
   `svc_activity` role. A fake clock makes midnight and the 24-hour deadline deterministic.
 
-## Docker Compose (not yet validated)
+## Docker Compose
 
-`local/compose/docker-compose.yml` and the Dockerfiles were written without a container runtime. They
-have only been checked statically. Required variables (supply through an untracked env file or the
+`local/compose/docker-compose.yml` and the Dockerfiles were written without a container runtime on this machine and were validated on a GitHub-hosted runner (see [DOCKER_COMPOSE.md](DOCKER_COMPOSE.md)). Required variables (supply through an untracked env file or the
 shell, never commit them): `POSTGRES_PASSWORD`, `HL_PW_MIGRATOR`, `HL_PW_SVC_USER`,
 `HL_PW_SVC_ACTIVITY`, `HL_PW_SVC_CHALLENGE`, `HL_PW_SVC_INTEGRATION`, `HL_PW_SVC_RECOMMENDATION`.
 
@@ -217,6 +216,6 @@ Regenerate contracts after changing routes, schemas or events: `python scripts/d
 with the AWS environment scrubbed (the local guard refuses to start otherwise). Compose additionally needs
 `HL_JWT_PUBLIC_KEY_PEM`. See [ACTIVITY_SERVICE.md](ACTIVITY_SERVICE.md).
 
-## Docker Compose / CI (not yet validated)
+## Docker Compose / CI
 
-Compose needs these variables in the shell or an untracked env file (never commit values): `POSTGRES_PASSWORD`, `HL_PW_<ROLE>` for the eleven database roles listed in `infra/db/bootstrap.sql`, `HL_JWT_PRIVATE_KEY_PEM`, `HL_JWT_PUBLIC_KEY_PEM`, `HL_PARTNER_MASTER_KEY`. `scripts/ci/gen_ci_secrets.sh` shows how a disposable run generates them (GitHub Actions only). Use the origin `http://127.0.0.1:3000` (override `HL_FRONTEND_ORIGIN` only if the browser uses another origin; non-loopback http hosts break the session cookie). Stop the native stack before starting Compose (same ports). The manual workflow `.github/workflows/compose-e2e.yml` is a draft and has never run.
+Compose needs these variables in the shell or an untracked env file (never commit values): `POSTGRES_PASSWORD`, `HL_PW_<ROLE>` for the eleven database roles listed in `infra/db/bootstrap.sql`, `HL_JWT_PRIVATE_KEY_PEM`, `HL_JWT_PUBLIC_KEY_PEM`, `HL_PARTNER_MASTER_KEY`. `scripts/ci/gen_ci_secrets.sh` shows how a disposable run generates them (GitHub Actions only). Use the origin `http://127.0.0.1:3000` (override `HL_FRONTEND_ORIGIN` only if the browser uses another origin; non-loopback http hosts break the session cookie). Stop the native stack before starting Compose (same ports). The manual workflow `.github/workflows/compose-e2e.yml` has run successfully on a hosted runner (21 of 21 browser tests).
