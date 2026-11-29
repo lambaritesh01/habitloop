@@ -8,6 +8,10 @@ CloudFront distribution creation is refused by AWS on the personal account until
 
 ## Deployed architecture
 
+![Deployed AWS network architecture](diagrams/habitloop-aws-network.png)
+
+The rendered image above (editable source: [diagrams/make_network_diagram.py](diagrams/make_network_diagram.py), SVG: [diagrams/habitloop-aws-network.svg](diagrams/habitloop-aws-network.svg)) shows the region, VPC, two Availability Zones, the three subnet tiers, the actual frontend (Lambda Web Function) and, dashed, the intended but undeployed CloudFront and S3 hosting path. The Mermaid flow below is an equivalent request-flow view.
+
 ```mermaid
 flowchart TB
   BR[Browser] -->|HTTPS, AWS-managed certificate| WF[Lambda Web Function endpoint<br/>SvelteKit server, nodejs24.x arm64<br/>ApplicationManaged, rate ceiling 100 rps]
@@ -38,6 +42,8 @@ flowchart TB
   SVC --> DDB[(DynamoDB analytics projection)]
   LOOPS --> DDB
   ECR[(private ECR)] --> SVC
+  S3F[(S3 frontend bucket: provisioned, EMPTY, not in the request path)] -.-x WF
+  CF[CloudFront: NOT DEPLOYED, blocked by account verification] -.-x S3F
   EB -.-> DLQ[Processor DLQ]
   CW[CloudWatch logs, alarms, dashboard] -.-> SVC
 ```
@@ -67,3 +73,25 @@ AWS console screenshots cannot be produced by the tooling used here. Capture: VP
 **Events.** Services write outbox rows in the same transaction as state changes. Relays publish to EventBridge (partner events) or SQS (analytics); the Lambda normalises partner events into PostgreSQL; the analytics consumer builds an idempotent DynamoDB projection. Failures end in DLQs (processor DLQ, analytics DLQ) with alarms. At the last check all queues and DLQs were empty.
 
 **Operations and cost control.** Everything is tagged `Project=habitloop`; logs, a dashboard and alarms are in CloudWatch; the stack is temporary and removed with `terraform destroy` by the stated deadline.
+
+
+## Console observations reconciled with the design (verified 2026-11-29)
+
+| Observation | Explanation (verified unless marked) |
+|---|---|
+| S3 frontend bucket has zero objects | Expected in direct mode: the bucket is provisioned for the CloudFront variant (private, encrypted, all public access blocked) but the SvelteKit server on the Web Function serves the static assets from its own package. It is not in the request path. **Static hosting on S3 behind CloudFront is therefore not demonstrated** (same blocker as CloudFront) |
+| Lambda Web Function is active and serves the app | Yes; it is the only browser entry point (`ApplicationManaged` authentication) |
+| CloudFront support case unassigned | Outstanding external dependency; no workaround is used or claimed |
+| ALB reachability warnings on both public subnets | Both public subnets are in different AZs, share a route table with a default route to the Internet Gateway, and the NACL allows 80/443 and ephemeral ports inbound; 443 and 8001-8006 outbound. Application paths and target health work, so the warning is not an outage. Its exact cause is **not confirmed** (the warning text was not captured) |
+| ALB terminates TLS, targets use HTTP | By design: HTTPS (TLS 1.3 policy, project-CA certificate) from clients to the ALB; plain HTTP on ports 8001-8006 only inside the VPC, restricted by security group to the ALB. End-to-end TLS to the tasks is a documented limitation |
+| RDS is Single-AZ | By design for cost: Multi-AZ false, 1-day backup, no deletion protection. Not highly available; a limitation of the demo deployment |
+| SQS analytics queue and both DLQs are empty | Verified (0 available, 0 in flight) |
+| Two Web Function log groups never expire | `/aws/lambda/web/habitloop-frontend` and `/aws/lambda/web/habitloop-frontend.local` have no retention (created by the Web Function service, not by Terraform). They are included in the teardown residual checklist and must be deleted manually if `terraform destroy` leaves them |
+
+### Monitoring coverage (updated 2026-11-29; details in [OBSERVABILITY.md](OBSERVABILITY.md))
+
+* **Alarms (15 custom plus 20 autoscaling):** ALB 5xx, p95 latency, per-service unhealthy hosts, authentication failures (log metric filter), analytics queue age, both DLQs, event-processor Lambda errors, ECS service task failure, RDS CPU.
+* **Metrics:** AWS/ApplicationELB, ECS, RDS, SQS, Lambda, the custom `HabitLoop` namespace and the derived `HabitLoop/Derived AuthFailures`. Container Insights is off.
+* **Logs:** JSON logs per service (7-day retention), Lambda logs, ECS task-failure events; the two Web Function log groups have no expiry (teardown checklist).
+* **Notification delivery:** all alarm actions publish to SNS topic `habitloop-alerts`; an email subscription for the owner's personal address exists and delivers only after the owner confirms it (see the status recorded in the submission checklist).
+* **Not verified:** a real alarm firing (no incident was provoked) and the ALB reachability console warning.

@@ -1,0 +1,161 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1700" height="1250" viewBox="0 0 1700 1250" font-family="Segoe UI, Arial, sans-serif">
+<defs>
+<marker id="a-1f4e9c" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#1f4e9c"/></marker>
+<marker id="a-b45309" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#b45309"/></marker>
+<marker id="a-6b7280" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#6b7280"/></marker>
+<marker id="a-0f766e" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#0f766e"/></marker>
+<marker id="a-9d174d" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#9d174d"/></marker>
+</defs>
+<rect width="1700" height="1250" fill="#fafafa"/>
+<text x="20" y="30" font-size="22" font-weight="700" fill="#111">HabitLoop - deployed AWS network architecture (us-east-1, frontend_mode = "direct")</text>
+<text x="20" y="50" font-size="12.5" fill="#444">Temporary personal-account deployment. Solid = deployed and verified; dashed grey = intended but NOT deployed (CloudFront and S3 static hosting; blocked by AWS account verification).</text>
+<rect x="1290" y="62" width="390" height="108" rx="6" fill="#fff" stroke="#999" stroke-width="1.6"/>
+<text x="1298" y="82" font-size="12" font-weight="700" fill="#111">Legend</text>
+<rect x="1302" y="94" width="26" height="14" fill="#e8f1ff" stroke="#232f3e"/><text x="1336" y="106" font-size="11.5">Deployed component</text>
+<rect x="1302" y="114" width="26" height="14" fill="#f3f4f6" stroke="#6b7280" stroke-dasharray="5 3"/><text x="1336" y="126" font-size="11.5">Intended, NOT deployed / unused</text>
+<line x1="1302" y1="142" x2="1328" y2="142" stroke="#1f4e9c" stroke-width="2"/><text x="1336" y="146" font-size="11.5">HTTPS / TLS</text>
+<line x1="1302" y1="158" x2="1328" y2="158" stroke="#0f766e" stroke-width="2"/><text x="1336" y="162" font-size="11.5">Private traffic inside the VPC</text>
+<line x1="1520" y1="142" x2="1546" y2="142" stroke="#b45309" stroke-width="2"/><text x="1554" y="146" font-size="11.5">Events / messages</text>
+<line x1="1520" y1="158" x2="1546" y2="158" stroke="#9d174d" stroke-width="2"/><text x="1554" y="162" font-size="11.5">Monitoring / alerts</text>
+<rect x="20" y="380" width="150" height="70" rx="6" fill="#fff" stroke="#555" stroke-width="1.6"/>
+<text x="28" y="401" font-size="13" font-weight="700" fill="#111">Browser / user</text>
+<text x="28" y="417" font-size="11.5" fill="#333">HTTPS</text>
+<rect x="20" y="480" width="150" height="70" rx="6" fill="#fff" stroke="#555" stroke-width="1.6"/>
+<text x="28" y="501" font-size="13" font-weight="700" fill="#111">Partner simulator</text>
+<text x="28" y="517" font-size="11.5" fill="#333">signed events (HMAC)</text>
+<rect x="210" y="80" width="360" height="90" rx="6" fill="#e8f1ff" stroke="#232f3e" stroke-width="1.6"/>
+<text x="218" y="101" font-size="13" font-weight="700" fill="#111">Lambda Web Function (nodejs24.x, arm64)</text>
+<text x="218" y="117" font-size="11.5" fill="#333">SvelteKit server; AWS-managed regional HTTPS</text>
+<text x="218" y="133" font-size="11.5" fill="#333">endpoint, ApplicationManaged auth (app sessions,</text>
+<text x="218" y="149" font-size="11.5" fill="#333">CSRF); rate ceiling 100 rps. NOT a CDN, no WAF</text>
+<rect x="210" y="190" width="175" height="60" rx="6" fill="#f3f4f6" stroke="#6b7280" stroke-width="1.6" stroke-dasharray="7 5"/>
+<text x="218" y="210" font-size="12" font-weight="700" fill="#555">CloudFront (NOT deployed)</text>
+<text x="218" y="226" font-size="11.5" fill="#333">blocked: account verification</text>
+<rect x="395" y="190" width="175" height="60" rx="6" fill="#f3f4f6" stroke="#6b7280" stroke-width="1.6" stroke-dasharray="7 5"/>
+<text x="403" y="210" font-size="12" font-weight="700" fill="#555">S3 frontend bucket</text>
+<text x="403" y="226" font-size="11.5" fill="#333">exists, EMPTY, private;</text>
+<text x="403" y="242" font-size="11.5" fill="#333">not in the request path</text>
+<rect x="205" y="270" width="1040" height="880" rx="10" fill="#f6fbf6" stroke="#2e7d32" stroke-width="2.5"/>
+<text x="215" y="292" font-size="14" font-weight="700" fill="#1b5e20">VPC 10.30.0.0/16 - two Availability Zones (a, b)</text>
+<line x1="725" y1="300" x2="725" y2="1140" stroke="#9ca3af" stroke-dasharray="4 6"/>
+<text x="450" y="312" font-size="12" fill="#555" text-anchor="middle">Availability Zone a</text><text x="985" y="312" font-size="12" fill="#555" text-anchor="middle">Availability Zone b</text>
+<rect x="215" y="322" width="1020" height="150" rx="8" fill="#fff7e6" stroke="#b45309" stroke-width="1.4"/>
+<text x="225" y="338" font-size="12" font-weight="700" fill="#b45309">Public subnets (NACL: 80/443 in, 443 + 8001-8006 out)</text>
+<rect x="215" y="490" width="1020" height="340" rx="8" fill="#eef6ff" stroke="#1f4e9c" stroke-width="1.4"/>
+<text x="225" y="506" font-size="12" font-weight="700" fill="#1f4e9c">Private application subnets (route: NAT gateway)</text>
+<rect x="215" y="845" width="1020" height="175" rx="8" fill="#fdeef0" stroke="#9d174d" stroke-width="1.4"/>
+<text x="760" y="861" font-size="12" font-weight="700" fill="#9d174d">Private data subnets (NO route off the VPC)</text>
+<rect x="235" y="345" width="120" height="60" rx="6" fill="#e8f1ff" stroke="#232f3e" stroke-width="1.6"/>
+<text x="243" y="365" font-size="12" font-weight="700" fill="#111">Internet Gateway</text>
+<text x="243" y="381" font-size="11.5" fill="#333">VPC edge</text>
+<rect x="380" y="345" width="620" height="100" rx="6" fill="#e8f1ff" stroke="#232f3e" stroke-width="1.6"/>
+<text x="388" y="366" font-size="13" font-weight="700" fill="#111">Public Application Load Balancer (both AZs)</text>
+<text x="388" y="382" font-size="11.5" fill="#333">HTTPS 443 (TLS 1.3 policy, project-CA cert in ACM) + HTTP 80 redirect</text>
+<text x="388" y="398" font-size="11.5" fill="#333">TLS terminates here. Path routing /api/&lt;service&gt;/ to six target groups</text>
+<rect x="1030" y="345" width="190" height="100" rx="6" fill="#e8f1ff" stroke="#232f3e" stroke-width="1.6"/>
+<text x="1038" y="365" font-size="12" font-weight="700" fill="#111">NAT gateway (AZ a)</text>
+<text x="1038" y="381" font-size="11.5" fill="#333">egress for ECR pulls and</text>
+<text x="1038" y="397" font-size="11.5" fill="#333">AWS APIs from private subnets</text>
+<rect x="235" y="515" width="480" height="150" rx="6" fill="#e8f1ff" stroke="#232f3e" stroke-width="1.6"/>
+<text x="243" y="535.5" font-size="12.5" font-weight="700" fill="#111">ECS Fargate: six API services (1 task each, CPU autoscaling)</text>
+<text x="243" y="551.5" font-size="11.5" fill="#333">user 8001 | activity 8002 | challenge 8003</text>
+<text x="243" y="567.5" font-size="11.5" fill="#333">integration 8004 | analytics 8005 | recommendation 8006</text>
+<text x="243" y="583.5" font-size="11.5" fill="#333">ALB to tasks: plain HTTP, security-group restricted</text>
+<rect x="735" y="515" width="480" height="150" rx="6" fill="#e8f1ff" stroke="#232f3e" stroke-width="1.6"/>
+<text x="743" y="535.5" font-size="12.5" font-weight="700" fill="#111">ECS Fargate: six background workloads</text>
+<text x="743" y="551.5" font-size="11.5" fill="#333">relay | integration-relay | worker</text>
+<text x="743" y="567.5" font-size="11.5" fill="#333">challenge-relay | analytics-consumer | scheduler</text>
+<text x="743" y="583.5" font-size="11.5" fill="#333">Outbox relays, event consumers, occurrence scheduler</text>
+<rect x="345" y="690" width="300" height="105" rx="6" fill="#e8f1ff" stroke="#232f3e" stroke-width="1.6"/>
+<text x="353" y="710.5" font-size="12.5" font-weight="700" fill="#111">Lambda: partner event processor</text>
+<text x="353" y="726.5" font-size="11.5" fill="#333">python3.14, VPC-attached; EventBridge target;</text>
+<text x="353" y="742.5" font-size="11.5" fill="#333">normalises events into PostgreSQL; on-failure DLQ</text>
+<rect x="660" y="690" width="260" height="105" rx="6" fill="#e8f1ff" stroke="#232f3e" stroke-width="1.6"/>
+<text x="668" y="710.5" font-size="12.5" font-weight="700" fill="#111">Gateway VPC endpoints</text>
+<text x="668" y="726.5" font-size="11.5" fill="#333">S3 and DynamoDB (free), used from</text>
+<text x="668" y="742.5" font-size="11.5" fill="#333">the application subnets</text>
+<rect x="935" y="690" width="280" height="105" rx="6" fill="#f3f4f6" stroke="#6b7280" stroke-width="1.6" stroke-dasharray="7 5"/>
+<text x="943" y="710.5" font-size="12.5" font-weight="700" fill="#555">One-shot tasks (not running)</text>
+<text x="943" y="726.5" font-size="11.5" fill="#333">db-init (roles, migrations)</text>
+<text x="943" y="742.5" font-size="11.5" fill="#333">seed (demo history)</text>
+<rect x="235" y="870" width="480" height="120" rx="6" fill="#e8f1ff" stroke="#232f3e" stroke-width="1.6"/>
+<text x="243" y="890.5" font-size="12.5" font-weight="700" fill="#111">RDS PostgreSQL 17 (Single-AZ, db.t4g.micro)</text>
+<text x="243" y="906.5" font-size="11.5" fill="#333">private, encrypted, IAM authentication (no app passwords),</text>
+<text x="243" y="922.5" font-size="11.5" fill="#333">TLS enforced; SG: 5432 from ECS and Lambda only;</text>
+<text x="243" y="938.5" font-size="11.5" fill="#333">one schema + role per service, row-level security;</text>
+<text x="243" y="954.5" font-size="11.5" fill="#333">used by the APIs, the workloads and the Lambda</text>
+<rect x="735" y="870" width="480" height="110" rx="6" fill="#f3f4f6" stroke="#6b7280" stroke-width="1.6" stroke-dasharray="7 5"/>
+<text x="743" y="890.5" font-size="12.5" font-weight="700" fill="#555">DB subnet group (subnet in AZ b, no standby)</text>
+<text x="743" y="906.5" font-size="11.5" fill="#333">Multi-AZ is OFF by design (cost); 1-day backup</text>
+<rect x="1265" y="200" width="420" height="950" rx="10" fill="#fffdf3" stroke="#b45309" stroke-width="2"/>
+<text x="1275" y="222" font-size="14" font-weight="700" fill="#92400e">AWS regional services (outside the VPC)</text>
+<rect x="1280" y="240" width="390" height="55" rx="6" fill="#e8f1ff" stroke="#232f3e" stroke-width="1.6"/>
+<text x="1288" y="260" font-size="12" font-weight="700" fill="#111">ECR (7 private repositories)</text>
+<text x="1288" y="276" font-size="11.5" fill="#333">service images + pipeline image;</text>
+<text x="1288" y="292" font-size="11.5" fill="#333">built by a temporary EC2 builder (removed)</text>
+<rect x="1280" y="305" width="390" height="55" rx="6" fill="#e8f1ff" stroke="#232f3e" stroke-width="1.6"/>
+<text x="1288" y="325" font-size="12" font-weight="700" fill="#111">DynamoDB (analytics projection)</text>
+<text x="1288" y="341" font-size="11.5" fill="#333">on-demand; idempotent projection;</text>
+<text x="1288" y="357" font-size="11.5" fill="#333">reached via gateway endpoint</text>
+<rect x="1280" y="370" width="390" height="55" rx="6" fill="#e8f1ff" stroke="#232f3e" stroke-width="1.6"/>
+<text x="1288" y="390" font-size="12" font-weight="700" fill="#111">EventBridge bus + rule</text>
+<text x="1288" y="406" font-size="11.5" fill="#333">rule integration.event.received -&gt; Lambda</text>
+<text x="1288" y="422" font-size="11.5" fill="#333">(partner event processor); 1 h / 3 attempts + DLQ</text>
+<rect x="1280" y="435" width="390" height="55" rx="6" fill="#e8f1ff" stroke="#232f3e" stroke-width="1.6"/>
+<text x="1288" y="455" font-size="12" font-weight="700" fill="#111">SQS: analytics queue + 2 DLQs</text>
+<text x="1288" y="471" font-size="11.5" fill="#333">analytics queue (redrive after 5 receives),</text>
+<text x="1288" y="487" font-size="11.5" fill="#333">analytics DLQ, processor DLQ</text>
+<rect x="1280" y="500" width="390" height="55" rx="6" fill="#e8f1ff" stroke="#232f3e" stroke-width="1.6"/>
+<text x="1288" y="520" font-size="12" font-weight="700" fill="#111">Secrets Manager (3 secrets)</text>
+<text x="1288" y="536" font-size="11.5" fill="#333">JWT private key, partner master key,</text>
+<text x="1288" y="552" font-size="11.5" fill="#333">RDS-managed master secret (names only)</text>
+<rect x="1280" y="565" width="390" height="55" rx="6" fill="#e8f1ff" stroke="#232f3e" stroke-width="1.6"/>
+<text x="1288" y="585" font-size="12" font-weight="700" fill="#111">IAM (per-workload roles)</text>
+<text x="1288" y="601" font-size="11.5" fill="#333">task + execution roles; rds-db:connect per</text>
+<text x="1288" y="617" font-size="11.5" fill="#333">role; no wildcard actions except unscopable</text>
+<rect x="1280" y="630" width="390" height="55" rx="6" fill="#e8f1ff" stroke="#232f3e" stroke-width="1.6"/>
+<text x="1288" y="650" font-size="12" font-weight="700" fill="#111">S3 artifacts bucket (private, versioned)</text>
+<text x="1288" y="666" font-size="11.5" fill="#333">Lambda package; source zip for builds</text>
+<rect x="1280" y="700" width="390" height="130" rx="6" fill="#e8f1ff" stroke="#232f3e" stroke-width="1.6"/>
+<text x="1288" y="720" font-size="12" font-weight="700" fill="#111">CloudWatch</text>
+<text x="1288" y="736" font-size="11.5" fill="#333">JSON logs per service (7 days), dashboard,</text>
+<text x="1288" y="752" font-size="11.5" fill="#333">alarms: 5xx, p95 latency, unhealthy hosts, DLQs,</text>
+<text x="1288" y="768" font-size="11.5" fill="#333">queue age, auth failures, task failure, Lambda errors,</text>
+<text x="1288" y="784" font-size="11.5" fill="#333">RDS CPU; log metric filters; custom HabitLoop metrics</text>
+<rect x="1280" y="845" width="390" height="70" rx="6" fill="#e8f1ff" stroke="#232f3e" stroke-width="1.6"/>
+<text x="1288" y="865" font-size="12" font-weight="700" fill="#111">SNS topic: habitloop-alerts</text>
+<text x="1288" y="881" font-size="11.5" fill="#333">email subscription: see docs (confirmation status</text>
+<text x="1288" y="897" font-size="11.5" fill="#333">stated in the observability documentation)</text>
+<text x="20" y="900" font-size="12" font-weight="700" fill="#7f1d1d">Trust boundaries (red markers)</text>
+<text x="20" y="918" font-size="11.5" fill="#7f1d1d">1. Internet to Web Function / ALB</text>
+<text x="20" y="934" font-size="11.5" fill="#7f1d1d">2. Public tier to application tier</text>
+<text x="20" y="950" font-size="11.5" fill="#7f1d1d">3. Application tier to data tier</text>
+<text x="20" y="966" font-size="11.5" fill="#7f1d1d">4. VPC to regional AWS APIs</text>
+<line x1="95" y1="380" x2="215" y2="150" stroke="#1f4e9c" stroke-width="2" marker-end="url(#a-1f4e9c)"/>
+<text x="40" y="300" font-size="11" fill="#1f4e9c" text-anchor="start" paint-order="stroke" stroke="#fff" stroke-width="4">HTTPS (AWS-managed cert)</text>
+<polyline points="570,115 640,115 640,345" fill="none" stroke="#1f4e9c" stroke-width="2" marker-end="url(#a-1f4e9c)"/>
+<text x="650" y="235" font-size="11" fill="#1f4e9c" paint-order="stroke" stroke="#fff" stroke-width="4">HTTPS, project CA pinned,</text>
+<text x="650" y="249" font-size="11" fill="#1f4e9c" paint-order="stroke" stroke="#fff" stroke-width="4">host name verified</text>
+<line x1="170" y1="515" x2="262" y2="405" stroke="#1f4e9c" stroke-width="2" marker-end="url(#a-1f4e9c)"/>
+<text x="40" y="470" font-size="11" fill="#1f4e9c" text-anchor="start" paint-order="stroke" stroke="#fff" stroke-width="4">HTTPS, signed events</text>
+<line x1="385" y1="220" x2="395" y2="220" stroke="#6b7280" stroke-width="2" stroke-dasharray="6 5" marker-end="url(#a-6b7280)"/>
+<line x1="300" y1="190" x2="300" y2="170" stroke="#6b7280" stroke-width="2" stroke-dasharray="6 5" marker-end="url(#a-6b7280)"/>
+<line x1="420" y1="445" x2="420" y2="515" stroke="#0f766e" stroke-width="2" marker-end="url(#a-0f766e)"/>
+<text x="430" y="486" font-size="11" fill="#0f766e" text-anchor="start" paint-order="stroke" stroke="#fff" stroke-width="4">HTTP 8001-8006</text>
+<line x1="280" y1="665" x2="280" y2="870" stroke="#0f766e" stroke-width="2" marker-end="url(#a-0f766e)"/>
+<text x="290" y="770" font-size="11" fill="#0f766e" text-anchor="start" paint-order="stroke" stroke="#fff" stroke-width="4">5432 TLS + IAM token</text>
+<line x1="1215" y1="570" x2="1280" y2="400" stroke="#b45309" stroke-width="2" marker-end="url(#a-b45309)"/>
+<text x="1250" y="500" font-size="11" fill="#b45309" text-anchor="middle" paint-order="stroke" stroke="#fff" stroke-width="4">PutEvents / SQS</text>
+<line x1="1215" y1="600" x2="1280" y2="462" stroke="#b45309" stroke-width="2" marker-end="url(#a-b45309)"/>
+<line x1="1215" y1="540" x2="1280" y2="335" stroke="#0f766e" stroke-width="2" marker-end="url(#a-0f766e)"/>
+<line x1="1220" y1="400" x2="1280" y2="267" stroke="#1f4e9c" stroke-width="2" marker-end="url(#a-1f4e9c)"/>
+<line x1="1475" y1="830" x2="1475" y2="845" stroke="#9d174d" stroke-width="2" marker-end="url(#a-9d174d)"/>
+<text x="1485" y="842" font-size="11" fill="#9d174d">alarm actions</text>
+<circle cx="205" cy="150" r="11" fill="#7f1d1d"/><text x="205" y="154" font-size="12" font-weight="700" fill="#fff" text-anchor="middle">1</text>
+<circle cx="215" cy="483" r="11" fill="#7f1d1d"/><text x="215" y="487" font-size="12" font-weight="700" fill="#fff" text-anchor="middle">2</text>
+<circle cx="215" cy="835" r="11" fill="#7f1d1d"/><text x="215" y="839" font-size="12" font-weight="700" fill="#fff" text-anchor="middle">3</text>
+<circle cx="1265" cy="700" r="11" fill="#7f1d1d"/><text x="1265" y="704" font-size="12" font-weight="700" fill="#fff" text-anchor="middle">4</text>
+<text x="20" y="1190" font-size="12" font-weight="700" fill="#111">Not shown / not deployed:</text>
+<text x="20" y="1208" font-size="11.5" fill="#333">CloudFront and S3 static hosting (blocked by AWS account verification); WAF (not available on the regional endpoint); Multi-AZ RDS; end-to-end TLS to the tasks.</text>
+<text x="20" y="1226" font-size="11.5" fill="#333">The ALB reachability console warning is present; its cause is unconfirmed (routes, NACLs and target health are correct and the tested paths work).</text>
+</svg>

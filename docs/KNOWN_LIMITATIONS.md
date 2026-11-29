@@ -6,7 +6,8 @@
 * **Deployed and validated (temporary):** the stack ran in AWS us-east-1 for a seven-day review window; 39 cloud checks (HTTP/API/form POST, signed wearable event, EventBridge, Lambda, SQS, DynamoDB, tenant isolation) and a genuine R1 recommendation flow passed. This was **not** a browser test of the deployed system; browser tests ran on Docker Compose on a hosted runner (21 of 21).
 * Not verified in AWS: deliberate failure injection (retries, DLQ behaviour were configured per documentation; one real redrive occurred and was fixed), Web Function pricing, load and autoscaling under load, penetration testing. No WAF and no per-IP rate limiting (the endpoint has a rate ceiling of 100 requests per second).
 * Terraform plans and applies were run against the real account; the older statements below that say "no AWS call was made", "nothing is deployed" or "not validated" describe earlier phases.
-* The repository has no licence file yet; the choice is left to the owner.
+* **Monitoring (audited and extended 2026-11-29):** alarms now cover latency, API failures, authentication failures, queue age, DLQs, Lambda errors, RDS CPU and unexpected ECS task failure (see [OBSERVABILITY.md](OBSERVABILITY.md)). Alert e-mail delivery depends on the owner confirming the SNS subscription; a real alarm firing was not provoked. The S3 frontend bucket is empty (static assets are served by the Web Function, so S3 static hosting is NOT demonstrated). RDS is Single-AZ with a 1-day backup. Traffic from the ALB to the tasks is plain HTTP inside the VPC (TLS terminates at the ALB). The frontend has no WAF. The ALB reachability console warning is present; its cause is unconfirmed while the tested paths work.
+* The repository is licensed MIT (`LICENSE`).
 
 
 ## Not implemented (by design in this phase)
@@ -96,7 +97,7 @@
 * The Compose stack now also defines the migration job, the emulator-init job, the five pipeline loops and the occurrence scheduler, with explicit processing intervals (`HL_PIPELINE_INTERVAL`, `HL_SCHEDULER_INTERVAL`) and health-gated start order. **It has still never been built or run**: `tests/test_compose_static.py` proves internal consistency (role passwords vs `bootstrap.sql`, URLs vs the service registry, public key only on verifying services, loopback ports, no real AWS endpoints), not that containers start.
 * `.github/workflows/compose-e2e.yml` is a draft with a manual trigger only (`workflow_dispatch`). It has never run. Browser (Playwright) and accessibility checks have not executed anywhere; accessibility beyond roles/labels needs an additional package (not installed).
 * The injected-clock seeder (`scripts/dev/seed_history.py`) runs on Linux (role passwords from `HL_PW_*`, host from `HL_PG_HOST`); with Compose the scheduler container must be stopped around it (the Playwright helper does this when `HL_COMPOSE_FILE` is set).
-* The repository has no licence file yet (decision needed before any public release). `psycopg` is LGPL-3.0 (dynamic use), `certifi` MPL-2.0.
+* (Resolved) The repository is licensed MIT. `psycopg` is LGPL-3.0 (dynamic use), `certifi` MPL-2.0.
 * Cohort privacy rules are final (tenant-only, minimum three distinct users, insufficient-data below it, no filters, private habits owner-only); the collusion caveat with a minimum of three remains accepted and documented.
 
 ## Phase 6C (hosted runner results)
